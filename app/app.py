@@ -2,11 +2,11 @@
 Air Quality High-Risk Predictor - Streamlit app.
 
 Uses the PyCaret pipeline (median imputation -> one-hot region -> scaling ->
-Logistic Regression) exported by train_model.py to predict whether TOMORROW
+Logistic Regression) exported by scripts/train_model.py to predict whether TOMORROW
 will be a high-risk air-quality day.
 
 Run:
-    streamlit run App/app.py
+    streamlit run app/app.py
 """
 import json
 from datetime import date
@@ -17,9 +17,9 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-APP_DIR = Path(__file__).resolve().parent
-MODEL_PATH = APP_DIR / "air_quality_high_risk_model.pkl"
-METRICS_PATH = APP_DIR / "model_metrics.json"
+MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+MODEL_PATH = MODELS_DIR / "air_quality_high_risk_model.pkl"
+METRICS_PATH = MODELS_DIR / "model_metrics.json"
 
 FEATURES = ["pm25_today", "temperature_c", "humidity_pct", "wind_kmh", "region", "month"]
 REGIONS = ["East", "North", "South"]
