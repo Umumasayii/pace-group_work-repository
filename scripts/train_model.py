@@ -23,7 +23,7 @@ from pycaret.classification import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))  # make the shared air_quality package importable
+sys.path.insert(0, str(ROOT / "src"))  # make src/air_quality importable without installing
 
 from air_quality.preprocessing import (  # noqa: E402
     CATEGORICAL_FEATURES,

@@ -1,11 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "air-quality-risk"
 version = "0.1.0"
 description = "Predicts whether tomorrow will be a high-risk air-quality day (PACE group work)."
 requires-python = ">=3.11,<3.12"
 
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src"]
 addopts = "-ra"
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]

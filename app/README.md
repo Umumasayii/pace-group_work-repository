@@ -17,7 +17,7 @@ from today's PM2.5, temperature, humidity, wind speed, region and month.
 | `models/air_quality_high_risk_model.pkl` | Exported Logistic Regression pipeline |
 | `models/model_metrics.json` | CV / hold-out metrics shown in the app sidebar |
 | `scripts/train_model.py` | Re-creates the cleaning + PyCaret setup and re-exports the model |
-| `air_quality/preprocessing.py` | Cleaning rules shared by the app and training |
+| `src/air_quality/preprocessing.py` | Cleaning rules shared by the app and training |
 | `requirements.txt` | Pinned dependencies (Python 3.11) |
 
 ## Run locally

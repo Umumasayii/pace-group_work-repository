@@ -15,7 +15,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY .streamlit/ .streamlit/
-COPY air_quality/ air_quality/
+COPY src/ src/
 COPY app/ app/
 COPY models/ models/
 

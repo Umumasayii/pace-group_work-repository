@@ -10,8 +10,6 @@ wind speed, region and month. It uses PyCaret for model selection and Streamlit 
 pace-group_work-repository/
 ├── .github/workflows/      # CI: runs the tests on every push and pull request
 ├── .streamlit/             # Streamlit server/theme settings
-├── air_quality/            # Shared Python package
-│   └── preprocessing.py    # Data cleaning used by BOTH training and the app
 ├── app/                    # Streamlit web application
 │   ├── app.py
 │   └── README.md
@@ -25,6 +23,9 @@ pace-group_work-repository/
 │   └── model_metrics.json
 ├── notebooks/              # Exploration, cleaning & model comparison
 │   └── air_quality_pycaret.ipynb
+├── src/
+│   └── air_quality/        # Shared Python package (importable as `air_quality`)
+│       └── preprocessing.py  # Data cleaning used by BOTH training and the app
 ├── scripts/                # Reproducible command-line scripts
 │   ├── train_model.py      # Retrain + export the model and metrics
 │   └── build_notebook.py   # Regenerate the notebook from source
@@ -44,6 +45,7 @@ Requires **Python 3.11** (PyCaret 3.3.2 does not support 3.12+). Run all command
 python3.11 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt   # or requirements.txt for the app only
+pip install -e .                      # optional: makes `import air_quality` work anywhere (e.g. in notebooks)
 ```
 
 | Task | Command |
@@ -65,8 +67,8 @@ Full metrics are in [`models/model_metrics.json`](models/model_metrics.json); de
 
 1. Create a branch: `git checkout -b feature/<short-description>`
 2. Keep raw data in `data/raw/`, notebooks in `notebooks/`, command-line scripts in `scripts/`,
-   and code shared by several of them in `air_quality/`.
-3. Change cleaning rules **only** in `air_quality/preprocessing.py` so training and the app stay
+   and code shared by several of them in `src/air_quality/`.
+3. Change cleaning rules **only** in `src/air_quality/preprocessing.py` so training and the app stay
    in sync, then retrain the model. (The notebook keeps its own copy of the cleaning steps as
    documentation; update it too.)
 4. Run `pytest` before pushing; CI runs it on every pull request.

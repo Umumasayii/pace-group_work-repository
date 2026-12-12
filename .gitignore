@@ -21,3 +21,8 @@ data/processed/*
 .DS_Store
 .vscode/
 .idea/
+
+# Packaging
+*.egg-info/
+build/
+dist/
