@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push:            # every branch, so a broken deploy branch is caught before Streamlit Cloud runs it
   pull_request:
 
 jobs:
