@@ -29,19 +29,22 @@ def _markup(at: AppTest) -> str:
     return " ".join(m.value for m in at.markdown)
 
 
-def test_starts_with_empty_state_and_collapsed_details():
+def test_starts_at_zero_with_a_forecast_and_collapsed_details():
     at = _app()
-    assert at.session_state.result is None
-    assert "Your forecast will appear here." in _markup(at)
-    assert len(at.tabs) == 0                              # Show More is collapsed by default
+    for key in VALID:
+        assert at.number_input(key=key).value == 0.0      # numeric default, not a placeholder
+    r = at.session_state.result
+    assert r is not None and r.inputs["pm25_today"] == 0.0  # forecast for the default (all-zero) inputs
+    assert ("HIGH RISK" if r.is_high_risk else "LOW RISK") in _markup(at)
+    assert len(at.tabs) == 0                                 # Show More is collapsed by default
     assert at.button(key="toggle_more").label == "Show More"
 
 
-def test_empty_form_shows_validation_errors():
+def test_boundary_value_is_accepted():
     at = _app()
+    at.number_input(key="in_hum").set_value(100.0)
     at.button(key="predict_btn").click().run()
-    assert at.session_state.result is None
-    assert len(at.error) == 4                             # one message per missing numeric input
+    assert not at.exception and not at.error
 
 
 def test_predict_uses_model_probability():
@@ -70,8 +73,9 @@ def test_scenario_compares_with_the_model():
     assert "Scenario" in _markup(at)
 
 
-def test_reset_clears_inputs_and_forecast():
+def test_reset_returns_to_zero_and_reforecasts():
     at = _predict(_app())
     at.button(key="reset_btn").click().run()
-    assert at.session_state.result is None
-    assert at.session_state.in_pm is None
+    assert not at.exception
+    assert at.session_state.in_pm == 0.0
+    assert at.session_state.result.inputs["pm25_today"] == 0.0

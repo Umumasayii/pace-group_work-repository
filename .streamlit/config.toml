@@ -1,16 +1,25 @@
 # AirSense AI theme. Read when running `streamlit run src/air_quality/app.py` from the repository root
-# (Streamlit Community Cloud does this automatically). Fonts and component styles live in
-# src/air_quality/ui/static/css/styles.css.
+# (Streamlit Community Cloud does this automatically).
+# The app follows the visitor's system setting; they can switch in the menu (⋮ → Settings → Theme).
+# Component colours are tokens in src/air_quality/ui/static/css/styles.css, written as light-dark(light, dark).
 [theme]
-base = "dark"
+showWidgetBorder = true
+baseRadius = "0.75rem"
+font = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif"
+
+[theme.dark]
 primaryColor = "#6366F1"
 backgroundColor = "#08090D"
 secondaryBackgroundColor = "#151821"
 textColor = "#FFFFFF"
 borderColor = "#272B36"
-showWidgetBorder = true
-baseRadius = "0.75rem"
-font = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif"
+
+[theme.light]
+primaryColor = "#4F46E5"
+backgroundColor = "#F6F7FA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0B0D12"
+borderColor = "#E2E5EC"
 
 [client]
-toolbarMode = "minimal"
+toolbarMode = "viewer"   # keeps the ⋮ menu with Settings → Theme (light / dark / system)

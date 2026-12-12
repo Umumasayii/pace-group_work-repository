@@ -35,14 +35,16 @@ st.set_page_config(page_title="AirSense AI — Air Quality Forecasting", page_ic
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December"]
-NUMERIC_FIELDS = [  # session key, feature, icon, placeholder
-    ("in_pm", "pm25_today", "particles", "e.g. 62"),
-    ("in_temp", "temperature_c", "thermometer", "e.g. 24"),
-    ("in_hum", "humidity_pct", "droplets", "e.g. 55"),
-    ("in_wind", "wind_kmh", "wind", "e.g. 10"),
+NUMERIC_FIELDS = [  # session key, feature, icon, step for the +/- buttons
+    ("in_pm", "pm25_today", "particles", 1.0),
+    ("in_temp", "temperature_c", "thermometer", 0.5),
+    ("in_hum", "humidity_pct", "droplets", 1.0),
+    ("in_wind", "wind_kmh", "wind", 0.5),
 ]
-CHART_CONFIG = dict(labelColor="#A1A1AA", titleColor="#71717A", gridColor="#272B36", domainColor="#272B36",
-                    labelFont="Inter", titleFont="Inter")
+DEFAULT_VALUE = 0.0   # every numeric input starts at 0; the forecast for these values is shown on load
+# Mid-grey, semi-transparent axis colours read well on both the light and the dark theme.
+CHART_CONFIG = dict(labelColor="#8A8F9C", titleColor="#8A8F9C", gridColor="rgba(138, 143, 156, 0.22)",
+                    domainColor="rgba(138, 143, 156, 0.35)", labelFont="Inter", titleFont="Inter")
 
 
 # --------------------------------------------------------------------------- cached resources
@@ -74,7 +76,7 @@ def html(markup: str) -> None:
 def init_state(regions: list[str]) -> None:
     ss = st.session_state
     for key, *_ in NUMERIC_FIELDS:
-        ss.setdefault(key, None)
+        ss.setdefault(key, DEFAULT_VALUE)
     ss.setdefault("in_region", regions[0])
     ss.setdefault("in_month", MONTHS[date.today().month - 1])
     ss.setdefault("result", None)          # svc.Prediction of the last successful forecast
@@ -86,7 +88,7 @@ def init_state(regions: list[str]) -> None:
 def reset_form() -> None:
     ss = st.session_state
     for key, *_ in NUMERIC_FIELDS:
-        ss[key] = None
+        ss[key] = DEFAULT_VALUE
     ss.in_month = MONTHS[date.today().month - 1]
     ss.result, ss.form_errors, ss.predict_error = None, [], None
     clear_scenario()
@@ -103,7 +105,7 @@ def form_inputs() -> dict:
 
 
 # --------------------------------------------------------------------------- prediction interface
-def run_prediction(model, regions: list[str], threshold: float) -> None:
+def run_prediction(model, regions: list[str], threshold: float, spinner: bool = True) -> None:
     ss = st.session_state
     inputs = form_inputs()
     ss.form_errors = svc.validate_inputs(inputs, regions)
@@ -111,7 +113,10 @@ def run_prediction(model, regions: list[str], threshold: float) -> None:
     if ss.form_errors:
         return
     try:
-        with st.spinner("Running the model…"):
+        if spinner:
+            with st.spinner("Running the model…"):
+                ss.result = svc.predict(model, inputs, threshold)
+        else:
             ss.result = svc.predict(model, inputs, threshold)
         clear_scenario()
     except Exception as exc:  # surface any inference failure instead of crashing the page
@@ -122,16 +127,16 @@ def run_prediction(model, regions: list[str], threshold: float) -> None:
 def input_card(model, regions: list[str], threshold: float) -> None:
     with st.container(key="input_card"):
         html(ui.card_title("Today's conditions", "Enter the latest observations for your region."))
-        with st.form("predict_form", border=False, enter_to_submit=True):
-            for i, (key, feat, icon_name, placeholder) in enumerate(NUMERIC_FIELDS):
+        with st.form("predict_form", border=False, enter_to_submit=False):
+            for i, (key, feat, icon_name, step) in enumerate(NUMERIC_FIELDS):
                 if i % 2 == 0:   # one row per pair, so fields keep their order when stacked on mobile
                     cols = st.columns(2, gap="small")
                 spec = svc.INPUT_SPEC[feat]
                 with cols[i % 2]:
                     html(ui.field_label(icon_name, spec["label"], spec["unit"]))
                     st.number_input(f'{spec["label"]} ({spec["unit"]})', min_value=spec["min"],
-                                    max_value=spec["max"], step=0.1, format="%.1f", placeholder=placeholder,
-                                    key=key, label_visibility="collapsed")
+                                    max_value=spec["max"], step=step, format="%.1f", key=key,
+                                    label_visibility="collapsed")
             c1, c2 = st.columns(2, gap="small")
             with c1:
                 html(ui.field_label("map_pin", "Region"))
@@ -421,6 +426,8 @@ def main() -> None:
     regions = metrics.get("regions") or ["East", "North", "South"]
     threshold = svc.model_threshold(metrics)
     init_state(regions)
+    if st.session_state.result is None and not st.session_state.predict_error:
+        run_prediction(model, regions, threshold, spinner=False)   # forecast for the current (default) inputs
 
     html(ui.header(metrics.get("n_rows", "historical")))
     html(ui.hero())

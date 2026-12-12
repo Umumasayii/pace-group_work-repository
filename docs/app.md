@@ -46,8 +46,11 @@ Templates are rendered with `st.markdown(..., unsafe_allow_html=True)` because `
 every value inserted into a template is HTML-escaped.
 
 ## Using the app
-* Enter the four measurements, region and month, then **Predict Air Quality**. Empty or out-of-range inputs show a
-  validation message instead of a prediction.
+* All four measurements start at **0** (real values, not placeholders) and the forecast for those values is shown
+  on load. Type a number or use the **−/+** buttons, then **Predict Air Quality**. Values outside the valid range
+  are rejected by the input or shown as a validation message.
+* **Light and dark mode:** the app follows the visitor's system setting; they can switch in the ⋮ menu
+  (System / Light / Dark). Colours are CSS tokens written as `light-dark(light, dark)`, so the switch is instant.
 * The probability comes from `predict_proba`; the class uses the model's threshold (`threshold` in
   `model_metrics.json`, default 0.50 = `LogisticRegression.predict`).
 * **Show More** reveals: prediction insights, scenario analysis, model performance, batch prediction, about the model.
