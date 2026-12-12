@@ -8,6 +8,10 @@ wind speed, region and month. It uses PyCaret for model selection and Streamlit 
 
 ```
 pace-group_work-repository/
+├── .github/workflows/      # CI: runs the tests on every push and pull request
+├── .streamlit/             # Streamlit server/theme settings
+├── air_quality/            # Shared Python package
+│   └── preprocessing.py    # Data cleaning used by BOTH training and the app
 ├── app/                    # Streamlit web application
 │   ├── app.py
 │   └── README.md
@@ -24,7 +28,11 @@ pace-group_work-repository/
 ├── scripts/                # Reproducible command-line scripts
 │   ├── train_model.py      # Retrain + export the model and metrics
 │   └── build_notebook.py   # Regenerate the notebook from source
-├── requirements.txt
+├── tests/                  # pytest test suite
+├── Dockerfile              # Container image for the app
+├── pyproject.toml          # Project metadata + pytest settings
+├── requirements.txt        # App + training dependencies
+├── requirements-dev.txt    # + Jupyter and pytest for development
 └── README.md
 ```
 
@@ -35,13 +43,15 @@ Requires **Python 3.11** (PyCaret 3.3.2 does not support 3.12+). Run all command
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # or requirements.txt for the app only
 ```
 
 | Task | Command |
 |------|---------|
 | Run the web app | `streamlit run app/app.py` |
+| Run the tests | `pytest` |
 | Retrain the model | `python scripts/train_model.py` |
+| Run the app in Docker | `docker build -t air-quality-app .` then `docker run -p 8501:8501 air-quality-app` |
 | Explore the analysis | open `notebooks/air_quality_pycaret.ipynb` (run it from the `notebooks/` folder) |
 | Regenerate the notebook | `python scripts/build_notebook.py` ⚠️ overwrites the notebook and its outputs |
 
@@ -54,6 +64,11 @@ Full metrics are in [`models/model_metrics.json`](models/model_metrics.json); de
 ## Contributing
 
 1. Create a branch: `git checkout -b feature/<short-description>`
-2. Keep raw data in `data/raw/`, notebooks in `notebooks/`, reusable code in `scripts/`.
-3. Clear large notebook outputs before committing where possible.
-4. Open a pull request to `main` for review.
+2. Keep raw data in `data/raw/`, notebooks in `notebooks/`, command-line scripts in `scripts/`,
+   and code shared by several of them in `air_quality/`.
+3. Change cleaning rules **only** in `air_quality/preprocessing.py` so training and the app stay
+   in sync, then retrain the model. (The notebook keeps its own copy of the cleaning steps as
+   documentation; update it too.)
+4. Run `pytest` before pushing; CI runs it on every pull request.
+5. Clear large notebook outputs before committing where possible.
+6. Open a pull request to `main` for review.
