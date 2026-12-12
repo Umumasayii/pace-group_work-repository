@@ -9,9 +9,9 @@ Run from anywhere:
     python scripts/train_model.py
 """
 import json
+import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from pycaret.classification import (
     create_model,
@@ -23,33 +23,30 @@ from pycaret.classification import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))  # make the shared air_quality package importable
+
+from air_quality.preprocessing import (  # noqa: E402
+    CATEGORICAL_FEATURES,
+    NUMERIC_FEATURES,
+    TARGET,
+    clean_training_data,
+)
+
 DATA = ROOT / "data" / "raw" / "air_quality_demo.csv"
 MODELS_DIR = ROOT / "models"
 MODEL_NAME = MODELS_DIR / "air_quality_high_risk_model"  # PyCaret adds ".pkl"
 
 
-def clean(raw: pd.DataFrame) -> pd.DataFrame:
-    """Same cleaning steps as the notebook."""
-    df = raw.drop_duplicates().reset_index(drop=True)
-    df["region"] = df["region"].str.strip().str.title()
-    df.loc[df["pm25_today"] >= 600, "pm25_today"] = np.nan          # placeholder code
-    df.loc[~df["humidity_pct"].between(0, 100), "humidity_pct"] = np.nan  # impossible values
-    df["day"] = pd.to_datetime(df["day"], format="%Y-%m-%d")
-    df["month"] = df["day"].dt.month
-    df["high_risk_next_day"] = df["high_risk_next_day"].astype(int)
-    return df.drop(columns=["day"])
-
-
 def main() -> None:
     MODELS_DIR.mkdir(exist_ok=True)
-    model_df = clean(pd.read_csv(DATA))
+    model_df = clean_training_data(pd.read_csv(DATA))
 
     setup(
         data=model_df,
-        target="high_risk_next_day",
+        target=TARGET,
         train_size=0.8,
-        categorical_features=["region"],
-        numeric_features=["pm25_today", "temperature_c", "humidity_pct", "wind_kmh", "month"],
+        categorical_features=CATEGORICAL_FEATURES,
+        numeric_features=NUMERIC_FEATURES,
         numeric_imputation="median",
         normalize=True,
         fold_strategy="stratifiedkfold",
@@ -75,7 +72,7 @@ def main() -> None:
         "holdout_recall": round(float(holdout["Recall"].iloc[0]), 4),
         "holdout_f1": round(float(holdout["F1"].iloc[0]), 4),
         "n_rows": int(len(model_df)),
-        "positive_rate": round(float(model_df["high_risk_next_day"].mean()), 4),
+        "positive_rate": round(float(model_df[TARGET].mean()), 4),
         "regions": sorted(model_df["region"].dropna().unique().tolist()),
     }
     (MODELS_DIR / "model_metrics.json").write_text(json.dumps(metrics, indent=2))
