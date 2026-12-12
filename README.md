@@ -22,6 +22,7 @@
 - [Quick start](#quick-start)
 - [Using the app](#using-the-app)
 - [How it works](#how-it-works)
+- [Deployment](#deployment)
 - [Project structure](#project-structure)
 - [Development](#development)
 - [Limitations and next steps](#limitations-and-next-steps)
@@ -149,6 +150,20 @@ adjustable threshold relies on, and because it's easy to interpret.
 The model is scored with 5-fold CV on 80 % of the data and on a 20 % hold-out set. It is then refit
 on all 957 cleaned rows and saved to `src/models/`.
 
+## Deployment
+
+The trained model is committed with the code, so deploying needs no training, database or secrets.
+Choose one of three options:
+
+| Option | Best for | How |
+|--------|----------|-----|
+| **Streamlit Community Cloud** | Free public demo link | On [share.streamlit.io](https://share.streamlit.io): **Create app** → this repo, branch `main`, main file `src/air_quality/app.py` → *Advanced settings*: Python **3.11** → **Deploy** |
+| **Docker on a server** | Full control, internal use | `docker build -t air-quality-app .` then `docker run -d --restart unless-stopped -p 80:8501 air-quality-app` |
+| **Managed containers** (Cloud Run, App Runner, Render…) | Production, HTTPS, auto-scaling | Deploy the `Dockerfile`, container port `8501`, health check `/_stcore/health`, ≥ 1 GB memory |
+
+Step-by-step instructions, updating the model in production and troubleshooting:
+**[docs/deployment.md](docs/deployment.md)**.
+
 ## Project structure
 
 ```
@@ -156,7 +171,8 @@ pace-group_work-repository/
 ├── .github/workflows/ci.yml     # Runs the test suite on every push and pull request
 ├── .streamlit/config.toml       # Streamlit server and theme settings
 ├── docs/
-│   └── app.md                   # Detailed app and model notes
+│   ├── app.md                   # Detailed app and model notes
+│   └── deployment.md            # Deployment guide
 ├── src/
 │   ├── air_quality/             # Python package: all project code
 │   │   ├── config.py            # File paths (data, models), one place
@@ -171,6 +187,7 @@ pace-group_work-repository/
 │   ├── notebooks/               # Exploratory analysis and model comparison
 │   └── tests/                   # pytest test suite
 ├── Dockerfile                   # Container image for the app
+├── packages.txt                 # System packages for Streamlit Community Cloud
 ├── pyproject.toml               # Package metadata and pytest settings
 ├── requirements.txt             # Runtime dependencies (pinned)
 └── requirements-dev.txt         # Plus Jupyter and pytest
