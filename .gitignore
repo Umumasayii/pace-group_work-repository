@@ -11,11 +11,11 @@ venv/
 # PyCaret / training by-products
 logs.log
 catboost_info/
-notebooks/*.png
+src/notebooks/*.png
 
 # Generated data (keep folder via .gitkeep)
-data/processed/*
-!data/processed/.gitkeep
+src/data/processed/*
+!src/data/processed/.gitkeep
 
 # OS / editor
 .DS_Store

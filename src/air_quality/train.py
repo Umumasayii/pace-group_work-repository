@@ -1,16 +1,14 @@
 """
 Train and export the Logistic Regression model used by the Streamlit app.
 
-Reproduces the cleaning + PyCaret setup from notebooks/air_quality_pycaret.ipynb,
+Reproduces the cleaning + PyCaret setup from src/notebooks/air_quality_pycaret.ipynb,
 trains Logistic Regression (chosen on AUC), refits it on 100 % of the data
-and saves it as models/air_quality_high_risk_model.pkl (+ models/model_metrics.json).
+and saves it as src/models/air_quality_high_risk_model.pkl (+ model_metrics.json).
 
-Run from anywhere:
-    python scripts/train_model.py
+Run (after `pip install -r requirements.txt`, which installs this package):
+    python -m air_quality.train
 """
 import json
-import sys
-from pathlib import Path
 
 import pandas as pd
 from pycaret.classification import (
@@ -22,24 +20,18 @@ from pycaret.classification import (
     setup,
 )
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))  # make src/air_quality importable without installing
-
-from air_quality.preprocessing import (  # noqa: E402
+from air_quality.config import METRICS_PATH, MODEL_NAME, MODELS_DIR, RAW_DATA_PATH
+from air_quality.preprocessing import (
     CATEGORICAL_FEATURES,
     NUMERIC_FEATURES,
     TARGET,
     clean_training_data,
 )
 
-DATA = ROOT / "data" / "raw" / "air_quality_demo.csv"
-MODELS_DIR = ROOT / "models"
-MODEL_NAME = MODELS_DIR / "air_quality_high_risk_model"  # PyCaret adds ".pkl"
-
 
 def main() -> None:
     MODELS_DIR.mkdir(exist_ok=True)
-    model_df = clean_training_data(pd.read_csv(DATA))
+    model_df = clean_training_data(pd.read_csv(RAW_DATA_PATH))
 
     setup(
         data=model_df,
@@ -61,7 +53,7 @@ def main() -> None:
     holdout = pull()                             # 20 % hold-out scores
 
     final = finalize_model(lr)                   # refit on 100 % of the data
-    save_model(final, str(MODEL_NAME), verbose=False)
+    save_model(final, str(MODELS_DIR / MODEL_NAME), verbose=False)
 
     metrics = {
         "model": "Logistic Regression",
@@ -75,9 +67,9 @@ def main() -> None:
         "positive_rate": round(float(model_df[TARGET].mean()), 4),
         "regions": sorted(model_df["region"].dropna().unique().tolist()),
     }
-    (MODELS_DIR / "model_metrics.json").write_text(json.dumps(metrics, indent=2))
+    METRICS_PATH.write_text(json.dumps(metrics, indent=2))
 
-    print(f"Saved {MODEL_NAME}.pkl")
+    print(f"Saved {MODELS_DIR / MODEL_NAME}.pkl")
     print(json.dumps(metrics, indent=2))
 
 

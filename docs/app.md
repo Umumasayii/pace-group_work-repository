@@ -6,17 +6,18 @@ from today's PM2.5, temperature, humidity, wind speed, region and month.
 ## Model
 * **Logistic Regression**, selected from PyCaret's `compare_models` by **AUC**.
 * PyCaret pipeline: median imputation → one-hot `region` → standard scaling → Logistic Regression.
-* Scores (see `models/model_metrics.json`): 5-fold CV AUC **0.885 ± 0.038**, hold-out AUC **0.888**,
+* Scores (see `src/models/model_metrics.json`): 5-fold CV AUC **0.885 ± 0.038**, hold-out AUC **0.888**,
   hold-out accuracy 83.3 %, recall 67.7 %.
 * Final model is refit on 100 % of the cleaned data (957 rows).
 
 ## Files
 | File | Purpose |
 |------|---------|
-| `app/app.py` | Streamlit app (single prediction + CSV batch prediction) |
-| `models/air_quality_high_risk_model.pkl` | Exported Logistic Regression pipeline |
-| `models/model_metrics.json` | CV / hold-out metrics shown in the app sidebar |
-| `scripts/train_model.py` | Re-creates the cleaning + PyCaret setup and re-exports the model |
+| `src/air_quality/app.py` | Streamlit app (single prediction + CSV batch prediction) |
+| `src/models/air_quality_high_risk_model.pkl` | Exported Logistic Regression pipeline |
+| `src/models/model_metrics.json` | CV / hold-out metrics shown in the app sidebar |
+| `src/air_quality/train.py` | Re-creates the cleaning + PyCaret setup and re-exports the model |
+| `src/air_quality/config.py` | File paths for data and models |
 | `src/air_quality/preprocessing.py` | Cleaning rules shared by the app and training |
 | `requirements.txt` | Pinned dependencies (Python 3.11) |
 
@@ -24,12 +25,12 @@ from today's PM2.5, temperature, humidity, wind speed, region and month.
 From the repository root:
 ```bash
 pip install -r requirements.txt
-streamlit run app/app.py
+streamlit run src/air_quality/app.py
 ```
 
 To retrain / re-export the model:
 ```bash
-python scripts/train_model.py
+python -m air_quality.train
 ```
 
 ## Using the app

@@ -2,30 +2,22 @@
 Air Quality High-Risk Predictor - Streamlit app.
 
 Uses the PyCaret pipeline (median imputation -> one-hot region -> scaling ->
-Logistic Regression) exported by scripts/train_model.py to predict whether TOMORROW
+Logistic Regression) exported by air_quality.train to predict whether TOMORROW
 will be a high-risk air-quality day.
 
-Run:
-    streamlit run app/app.py
+Run from the repository root (after `pip install -r requirements.txt`):
+    streamlit run src/air_quality/app.py
 """
 import json
-import sys
 from datetime import date
-from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))  # make src/air_quality importable without installing
-
-from air_quality.preprocessing import clean_features  # noqa: E402
-
-MODELS_DIR = ROOT / "models"
-MODEL_PATH = MODELS_DIR / "air_quality_high_risk_model.pkl"
-METRICS_PATH = MODELS_DIR / "model_metrics.json"
+from air_quality.config import METRICS_PATH, MODEL_PATH
+from air_quality.preprocessing import clean_features
 
 REGIONS = ["East", "North", "South"]
 
@@ -52,8 +44,8 @@ def predict(model, X: pd.DataFrame, threshold: float) -> pd.DataFrame:
 
 if not MODEL_PATH.exists():
     st.error(
-        f"Model file not found: `{MODEL_PATH.relative_to(ROOT)}`.\n\n"
-        "Train it first from the repository root with `python scripts/train_model.py`."
+        f"Model file not found: `{MODEL_PATH}`.\n\n"
+        "Train it first with `python -m air_quality.train`."
     )
     st.stop()
 

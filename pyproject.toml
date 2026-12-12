@@ -10,9 +10,10 @@ requires-python = ">=3.11,<3.12"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["air_quality*"]   # only the code is packaged, not data/models/notebooks/tests
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["src/tests"]
 pythonpath = ["src"]
 addopts = "-ra"
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]

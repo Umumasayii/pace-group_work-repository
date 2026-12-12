@@ -2,7 +2,7 @@
 import json, sys, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NB_DIR = os.path.join(os.path.dirname(HERE), "notebooks")
+NB_DIR = HERE  # this script lives next to the notebook it builds
 
 cells = [
 ("md", """# Air Quality – Data Cleaning & PyCaret Model Comparison

@@ -18,4 +18,4 @@
 | `high_risk_next_day` | 0/1 | **Target**: 1 if the following day is high-risk |
 
 Known data-quality issues (duplicates, messy region labels, placeholder PM2.5 = 600 and humidity > 100 %)
-and how they are fixed are documented in `notebooks/air_quality_pycaret.ipynb`.
+and how they are fixed are documented in `src/notebooks/air_quality_pycaret.ipynb`.
