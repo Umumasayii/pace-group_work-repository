@@ -60,7 +60,9 @@ html, body, [data-testid="stApp"] { background: var(--bg); color: var(--text); f
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stHeaderActionElements"] { display: none; }   /* heading anchor-link icons */
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display: none; }
-[data-testid="stMainBlockContainer"] { max-width: 1180px; padding: 1.25rem 1.5rem 2rem; }
+/* Top padding clears Streamlit's fixed toolbar (Share / star / edit / GitHub / ⋮ on Community Cloud),
+   which would otherwise sit on top of the header icons. */
+[data-testid="stMainBlockContainer"] { max-width: 1180px; padding: 3.5rem 1.5rem 2rem; }
 [data-testid="stMarkdownContainer"] p, [data-testid="stText"] { font-size: 15px; line-height: 1.6; }
 h1, h2, h3, h4 { font-family: var(--font-display) !important; letter-spacing: -.02em; color: var(--text); }
 a, a:visited { color: var(--text); }
@@ -96,9 +98,20 @@ a, a:visited { color: var(--text); }
 .as-info-panel strong { color: var(--text); }
 
 /* ---------------------------------------------------------------- hero */
-.as-hero { padding: 28px 0 22px; }
+.as-hero { padding: 6px 0 22px; }
+[data-testid="stColumn"]:has(.st-key-see_comparison) [data-testid="stVerticalBlock"] { align-items: flex-end; }
+.st-key-see_comparison { display: flex; justify-content: flex-end; }
+.st-key-see_comparison button {
+  min-height: 42px; border-radius: 999px; font-weight: 600; padding: 0 18px;
+  color: var(--text) !important; background: var(--bg-2) !important; border: 1px solid var(--border-strong) !important;
+  transition: border-color .2s var(--ease), background .2s var(--ease);
+}
+.st-key-see_comparison button:hover { border-color: var(--accent) !important; background: var(--elevated) !important; }
+.st-key-see_comparison button:focus-visible { box-shadow: var(--focus) !important; }
+.st-key-see_comparison [data-testid="stIconMaterial"] { color: var(--accent-text); }
+[data-testid="stDialog"] [role="dialog"] { background: var(--card); color: var(--text); border: 1px solid var(--border); }
 .as-eyebrow {
-  display: inline-block; margin: 0 0 14px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  display: inline-block; margin: 0; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
   letter-spacing: .14em; text-transform: uppercase; color: var(--eyebrow-text);
   background: rgba(99, 102, 241, .12); border: 1px solid rgba(99, 102, 241, .32);
 }
@@ -265,15 +278,17 @@ button:focus-visible { outline: none !important; box-shadow: var(--focus) !impor
 
 /* ---------------------------------------------------------------- responsive */
 @media (max-width: 900px) {
-  [data-testid="stMainBlockContainer"] { padding: .75rem 1rem 1.5rem; }
-  .as-hero { padding: 18px 0 16px; }
+  [data-testid="stMainBlockContainer"] { padding: 3.25rem 1rem 1.5rem; }
+  .as-hero { padding: 4px 0 16px; }
   .as-hero-lead { font-size: 15.5px; }
 }
 @media (max-width: 640px) {
   .as-brand-sub { display: none; }
-  .as-hero { padding: 10px 0 12px; }
+  .as-hero { padding: 0 0 12px; }
   .as-hero-title { font-size: 34px !important; }
-  .as-eyebrow { font-size: 10.5px; margin-bottom: 10px; }
+  .as-eyebrow { font-size: 10.5px; }
+  [data-testid="stColumn"]:has(.st-key-see_comparison) [data-testid="stVerticalBlock"] { align-items: flex-start; }
+  .st-key-see_comparison { margin-top: 6px; }
   .as-hero-lead { font-size: 15px; }
   .st-key-input_card, .st-key-result_card, .st-key-more_panel { padding: 16px !important; }
   .as-compare { grid-template-columns: 1fr 1fr; }

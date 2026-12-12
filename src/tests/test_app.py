@@ -89,3 +89,11 @@ def test_reset_returns_to_zero_and_reforecasts():
     assert not at.exception
     assert at.session_state.in_pm == 0.0
     assert at.session_state.result.inputs["pm25_today"] == 0.0
+
+
+def test_see_model_comparison_button_opens_the_dashboard():
+    at = _predict(_app())
+    assert at.button(key="see_comparison").label == "See model comparison"
+    at.button(key="see_comparison").click().run()
+    assert not at.exception
+    assert "Winner: <strong>Logistic Regression</strong>" in _markup(at)

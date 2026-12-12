@@ -73,5 +73,6 @@ RBF SVM, MLP and a dummy baseline) with exactly the same cleaning, split and pip
 writes `src/models/model_comparison.json`. For each model it stores the 5-fold CV scores and the hold-out test scores;
 test AUC and average precision come from each model's scores (decision function for Ridge and linear SVM).
 Models are ranked on CV AUC; Logistic Regression is first and is the deployed model, and its row reproduces
-`model_metrics.json`. The app shows the result under **Show More → Model comparison**. XGBoost, CatBoost and
+`model_metrics.json`. The app shows the result in a pop-up from the **See model comparison** button at the top of the page, and under
+**Show More → Model comparison**. XGBoost, CatBoost and
 LightGBM are not in `requirements.txt`, so they are not compared.

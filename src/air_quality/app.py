@@ -357,8 +357,10 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
                      width="stretch")
 
 
-def tab_comparison(report: dict) -> None:
-    html('<p class="as-section-title">Model comparison</p>')
+def comparison_dashboard(report: dict, title: bool = True) -> None:
+    """Leaderboard of the models fitted with compare_models(); shown in a tab and in a dialog."""
+    if title:
+        html('<p class="as-section-title">Model comparison</p>')
     if not report:
         html('<div class="as-metric-grid">' + "".join(ui.metric(n, None) for n in (
             "Models compared", "Winner CV AUC", "Winner test AUC")) + "</div>"
@@ -379,25 +381,6 @@ def tab_comparison(report: dict) -> None:
          + (ui.metric("Baseline AUC", f'{dummy["cv"]["auc"]:.3f}', "dummy · majority class") if dummy else "")
          + "</div>")
 
-    chart_df = pd.DataFrame([{"Model": m["name"], "CV AUC": m["cv"]["auc"], "Test AUC": m["test"]["auc"],
-                              "Role": "Winner" if m["id"] == win["id"] else "Other"} for m in rows])
-    order = chart_df["Model"].tolist()
-    y = alt.Y("Model:N", sort=order, title=None, axis=alt.Axis(labelLimit=220, labelOverlap=False))
-    bars = alt.Chart(chart_df).mark_bar(cornerRadius=4, height=16).encode(
-        y=y, x=alt.X("CV AUC:Q", scale=alt.Scale(domain=[0, 1]), title="ROC AUC",
-                     axis=alt.Axis(values=[i / 10 for i in range(11)], format=".1f")),
-        color=alt.Color("Role:N", scale=alt.Scale(domain=["Winner", "Other"], range=["#6366F1", "#8A8F9C"]),
-                        legend=None),
-        opacity=alt.condition(alt.datum.Role == "Winner", alt.value(1), alt.value(0.55)),
-        tooltip=["Model", alt.Tooltip("CV AUC:Q", format=".3f"), alt.Tooltip("Test AUC:Q", format=".3f")])
-    dots = alt.Chart(chart_df).mark_point(filled=True, size=80, color="#06B6D4", opacity=1).encode(
-        y=y, x="Test AUC:Q", tooltip=["Model", alt.Tooltip("Test AUC:Q", format=".3f")])
-    html('<p class="as-section-title" style="font-size:15px">ROC AUC by model</p>'
-         '<p class="as-section-note">Bars: 5-fold cross-validated AUC (the selection metric). '
-         'Dots: AUC on the hold-out test set.</p>')
-    st.altair_chart((bars + dots).properties(height=alt.Step(26)).configure_axis(**CHART_CONFIG)
-                    .configure_view(strokeWidth=0), width="stretch")
-
     html('<p class="as-section-title" style="font-size:15px">Leaderboard</p>'
          + ui.leaderboard_table(rows, win["id"])
          + '<p class="as-section-note" style="margin-top:8px !important">Sorted by cross-validated ROC AUC (the '
@@ -414,6 +397,15 @@ def tab_comparison(report: dict) -> None:
                    "stays an unbiased check.")
     html(ui.callout(f'Winner: <strong>{win["name"]}</strong> (CV AUC {win["cv"]["auc"]:.3f}, '
                     f'test AUC {win["test"]["auc"]:.3f}). {verdict}'))
+
+
+@st.dialog("Model comparison", width="large", icon=":material/leaderboard:")
+def comparison_dialog(report: dict) -> None:
+    # The dialog is rendered outside Streamlit's app container, so it does not inherit the theme's
+    # color-scheme that the light-dark() colour tokens rely on. Pass the active theme explicitly.
+    theme = getattr(getattr(st.context, "theme", None), "type", None)
+    html(f'<style>[data-testid="stDialog"] {{ color-scheme: {"light" if theme == "light" else "dark"}; }}</style>')
+    comparison_dashboard(report, title=False)
 
 
 def tab_batch(model, regions: list[str], threshold: float) -> None:
@@ -494,6 +486,13 @@ def main() -> None:
         run_prediction(model, regions, threshold, spinner=False)   # forecast for the current (default) inputs
 
     html(ui.header(metrics.get("n_rows", "historical")))
+    eyebrow, action = st.columns([3, 2], vertical_alignment="center")
+    with eyebrow:
+        html(ui.eyebrow())
+    with action:
+        if st.button("See model comparison", key="see_comparison", icon=":material/leaderboard:",
+                     help="Compare the 15 models fitted with PyCaret compare_models()"):
+            comparison_dialog(comparison)
     html(ui.hero())
 
     left, right = st.columns([1, 1.08], gap="large")
@@ -517,7 +516,7 @@ def main() -> None:
             with t3:
                 tab_performance(model, metrics, evaluation)
             with t4:
-                tab_comparison(comparison)
+                comparison_dashboard(comparison)
             with t5:
                 tab_batch(model, regions, threshold)
             with t6:

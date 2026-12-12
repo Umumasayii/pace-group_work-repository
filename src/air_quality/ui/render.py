@@ -78,6 +78,10 @@ def header(n_rows: int | str) -> str:
                   raw={"logo": logo(), "icon_info": icon("info", 20), "icon_github": icon("github", 20)})
 
 
+def eyebrow() -> str:
+    return '<p class="as-eyebrow">Predict. Prepare. Protect.</p>'
+
+
 def hero() -> str:
     return render("hero")
 
