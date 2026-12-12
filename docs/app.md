@@ -4,7 +4,7 @@ Predicts whether **tomorrow will be a high-risk air-quality day** (`high_risk_ne
 from today's PM2.5, temperature, humidity, wind speed, region and month.
 
 ## Model
-* **Logistic Regression**, selected from PyCaret's `compare_models` by **AUC**.
+* **Logistic Regression**: tied with Ridge and LDA for the best AUC in PyCaret's `compare_models` (≈0.887); chosen because it gives probabilities.
 * PyCaret pipeline: median imputation → one-hot `region` → standard scaling → Logistic Regression.
 * Scores (see `src/models/model_metrics.json`): 5-fold CV AUC **0.885 ± 0.038**, hold-out AUC **0.888**,
   hold-out accuracy 83.3 %, recall 67.7 %.
