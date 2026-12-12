@@ -1,0 +1,5 @@
+# Everything needed to develop: the app/training dependencies plus notebooks and tests.
+-r requirements.txt
+jupyterlab>=4.0
+ipykernel>=6.29
+pytest>=8.0

@@ -9,6 +9,7 @@ Run:
     streamlit run app/app.py
 """
 import json
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -17,11 +18,15 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))  # make the shared air_quality package importable
+
+from air_quality.preprocessing import clean_features  # noqa: E402
+
+MODELS_DIR = ROOT / "models"
 MODEL_PATH = MODELS_DIR / "air_quality_high_risk_model.pkl"
 METRICS_PATH = MODELS_DIR / "model_metrics.json"
 
-FEATURES = ["pm25_today", "temperature_c", "humidity_pct", "wind_kmh", "region", "month"]
 REGIONS = ["East", "North", "South"]
 
 st.set_page_config(page_title="Air Quality Risk Predictor", page_icon="🌫️", layout="centered")
@@ -37,22 +42,6 @@ def load_metrics():
     return json.loads(METRICS_PATH.read_text()) if METRICS_PATH.exists() else {}
 
 
-def prepare(df: pd.DataFrame) -> pd.DataFrame:
-    """Apply the same cleaning as training so raw files can be scored."""
-    df = df.copy()
-    if "month" not in df.columns and "day" in df.columns:
-        df["month"] = pd.to_datetime(df["day"], errors="coerce").dt.month
-    missing = [c for c in FEATURES if c not in df.columns]
-    if missing:
-        raise ValueError(f"Missing column(s): {', '.join(missing)}")
-    df["region"] = df["region"].astype(str).str.strip().str.title()
-    for col in ["pm25_today", "temperature_c", "humidity_pct", "wind_kmh", "month"]:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
-    df.loc[df["pm25_today"] >= 600, "pm25_today"] = np.nan
-    df.loc[~df["humidity_pct"].between(0, 100), "humidity_pct"] = np.nan
-    return df[FEATURES]
-
-
 def predict(model, X: pd.DataFrame, threshold: float) -> pd.DataFrame:
     proba = model.predict_proba(X)[:, 1]
     return pd.DataFrame({
@@ -60,6 +49,13 @@ def predict(model, X: pd.DataFrame, threshold: float) -> pd.DataFrame:
         "prediction": np.where(proba >= threshold, "High risk", "Not high risk"),
     }, index=X.index)
 
+
+if not MODEL_PATH.exists():
+    st.error(
+        f"Model file not found: `{MODEL_PATH.relative_to(ROOT)}`.\n\n"
+        "Train it first from the repository root with `python scripts/train_model.py`."
+    )
+    st.stop()
 
 model = load_model()
 metrics = load_metrics()
@@ -130,12 +126,12 @@ with tab_batch:
     if file is not None:
         raw = pd.read_csv(file)
         try:
-            X = prepare(raw)
+            X = clean_features(raw)
         except ValueError as e:
             st.error(str(e))
             st.stop()
 
-        unknown = sorted(set(X["region"].dropna()) - set(REGIONS) - {"Nan"})
+        unknown = sorted(set(X["region"].dropna()) - set(REGIONS))
         if unknown:
             st.warning(f"Unknown region(s) {unknown} - predicted without a region effect.")
 
