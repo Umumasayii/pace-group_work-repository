@@ -61,8 +61,18 @@ def test_show_more_reveals_every_tab_without_errors():
     at.button(key="toggle_more").click().run()
     assert not at.exception
     assert [t.label for t in at.tabs] == ["Prediction insights", "Scenario analysis", "Model performance",
-                                          "Batch prediction", "About the model"]
+                                          "Model comparison", "Batch prediction", "About the model"]
     assert at.button(key="toggle_more").label == "Show Less"
+
+
+def test_model_comparison_dashboard_shows_15_models_with_lr_winner():
+    at = _predict(_app())
+    at.button(key="toggle_more").click().run()
+    assert not at.exception
+    markup = _markup(at)
+    assert "as-leaderboard" in markup
+    assert markup.count("<tr class=\"as-winner\">") == 1
+    assert "Winner: <strong>Logistic Regression</strong>" in markup
 
 
 def test_scenario_compares_with_the_model():

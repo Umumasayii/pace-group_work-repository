@@ -136,8 +136,8 @@ run `git pull origin main` on your branch, fix the files git marks as conflicted
 
 1. Retrain locally: `python -m air_quality.train`. This rewrites the `.pkl` and `model_metrics.json`
    files in `src/models/`.
-2. Refresh the forecast validation shown in the app: `python -m air_quality.evaluate`
-   (rewrites `src/models/evaluation.json`).
+2. Refresh the results shown in the app: `python -m air_quality.evaluate` and
+   `python -m air_quality.compare` (rewrite `src/models/evaluation.json` and `model_comparison.json`).
 3. Run `pytest` to confirm the new model loads and predicts.
 4. Commit the changed files in `src/models/` and open a pull request.
 5. After it is merged, redeploy: automatic on Streamlit Cloud, or rebuild the image (options 2 and 3).

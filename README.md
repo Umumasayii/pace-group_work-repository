@@ -103,6 +103,7 @@ Everything else is under **Show More**, collapsed by default:
 | Prediction insights | Exact Logistic Regression contribution of each input to this forecast |
 | Scenario analysis | Change the inputs and compare the model's probability with your forecast |
 | Model performance | Deployed-model metrics, plus chronological hold-out, walk-forward CV and LOOCV for the baseline vs. a feature-engineered model |
+| Model comparison | PyCaret `compare_models()` leaderboard of 15 models (CV and hold-out scores), with Logistic Regression as the winner |
 | Batch prediction | Upload a CSV, preview the predictions and download them |
 | About the model | Architecture, data, features, validation, limitations and intended use |
 
@@ -188,6 +189,7 @@ pace-group_work-repository/
 │   │   ├── preprocessing.py     # Cleaning rules shared by training and app
 │   │   ├── train.py             # Train and export the deployed model
 │   │   ├── evaluate.py          # Chronological / walk-forward / LOOCV evaluation -> models/evaluation.json
+│   │   ├── compare.py           # 15-model compare_models() leaderboard -> models/model_comparison.json
 │   │   ├── app.py               # Streamlit app: page orchestration and widgets
 │   │   ├── services/
 │   │   │   └── prediction.py    # Model loading, validation, inference, explanations

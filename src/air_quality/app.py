@@ -63,6 +63,11 @@ def get_evaluation() -> dict:
     return svc.load_evaluation()
 
 
+@st.cache_data(show_spinner=False)
+def get_comparison() -> dict:
+    return svc.load_comparison()
+
+
 def html(markup: str) -> None:
     """Render trusted template markup.
 
@@ -352,6 +357,65 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
                      width="stretch")
 
 
+def tab_comparison(report: dict) -> None:
+    html('<p class="as-section-title">Model comparison</p>')
+    if not report:
+        html('<div class="as-metric-grid">' + "".join(ui.metric(n, None) for n in (
+            "Models compared", "Winner CV AUC", "Winner test AUC")) + "</div>"
+             '<p class="as-section-note">Run <code>python -m air_quality.compare</code> to generate the leaderboard.</p>')
+        return
+    s = svc.comparison_summary(report)
+    rows, win, runner, dummy = s["rows"], s["winner"], s["runner_up"], s["dummy"]
+    html(f'<p class="as-section-note">{len(rows)} classifiers trained and ranked with PyCaret '
+         f'<code>compare_models()</code> on the same cleaned data and pipeline as the deployed model: '
+         f'{report["train_rows"]} rows for 5-fold stratified cross-validation, {report["test_rows"]} held-out rows '
+         f'for testing. Generated {report["generated"]}.</p>'
+         '<div class="as-metric-grid">'
+         + ui.metric("Models compared", f"{len(rows)}", "PyCaret compare_models()")
+         + ui.metric("Winner CV AUC", f'{win["cv"]["auc"]:.3f}', f'{win["name"]} · rank {s["winner_rank"]}')
+         + ui.metric("Winner test AUC", f'{win["test"]["auc"]:.3f}', f'hold-out · {report["test_rows"]} rows')
+         + ui.metric("Winner test F1", f'{win["test"]["f1"]:.3f}', "cut-off 0.5")
+         + (ui.metric("Runner-up CV AUC", f'{runner["cv"]["auc"]:.3f}', runner["name"]) if runner else "")
+         + (ui.metric("Baseline AUC", f'{dummy["cv"]["auc"]:.3f}', "dummy · majority class") if dummy else "")
+         + "</div>")
+
+    chart_df = pd.DataFrame([{"Model": m["name"], "CV AUC": m["cv"]["auc"], "Test AUC": m["test"]["auc"],
+                              "Role": "Winner" if m["id"] == win["id"] else "Other"} for m in rows])
+    order = chart_df["Model"].tolist()
+    y = alt.Y("Model:N", sort=order, title=None, axis=alt.Axis(labelLimit=220, labelOverlap=False))
+    bars = alt.Chart(chart_df).mark_bar(cornerRadius=4, height=16).encode(
+        y=y, x=alt.X("CV AUC:Q", scale=alt.Scale(domain=[0, 1]), title="ROC AUC",
+                     axis=alt.Axis(values=[i / 10 for i in range(11)], format=".1f")),
+        color=alt.Color("Role:N", scale=alt.Scale(domain=["Winner", "Other"], range=["#6366F1", "#8A8F9C"]),
+                        legend=None),
+        opacity=alt.condition(alt.datum.Role == "Winner", alt.value(1), alt.value(0.55)),
+        tooltip=["Model", alt.Tooltip("CV AUC:Q", format=".3f"), alt.Tooltip("Test AUC:Q", format=".3f")])
+    dots = alt.Chart(chart_df).mark_point(filled=True, size=80, color="#06B6D4", opacity=1).encode(
+        y=y, x="Test AUC:Q", tooltip=["Model", alt.Tooltip("Test AUC:Q", format=".3f")])
+    html('<p class="as-section-title" style="font-size:15px">ROC AUC by model</p>'
+         '<p class="as-section-note">Bars: 5-fold cross-validated AUC (the selection metric). '
+         'Dots: AUC on the hold-out test set.</p>')
+    st.altair_chart((bars + dots).properties(height=alt.Step(26)).configure_axis(**CHART_CONFIG)
+                    .configure_view(strokeWidth=0), width="stretch")
+
+    html('<p class="as-section-title" style="font-size:15px">Leaderboard</p>'
+         + ui.leaderboard_table(rows, win["id"])
+         + '<p class="as-section-note" style="margin-top:8px !important">Sorted by cross-validated ROC AUC (the '
+           'selection metric). Highlighted row: the winner, which the app uses. Highlighted values: best in each '
+           'column. Test columns use the 0.5 cut-off; AUC and AP use each model\'s scores (decision function for '
+           'Ridge and linear SVM). TT = training time in seconds as reported by PyCaret (the first model trained '
+           'also carries start-up overhead).</p>')
+    best = s["best_test"]
+    if s["winner_best_on_test"]:
+        verdict = "It also has the highest AUC on the hold-out test set (ties shown at 3 decimals)."
+    else:
+        verdict = (f'<strong>{best["name"]}</strong> scores higher on the test set '
+                   f'({best["test"]["auc"]:.3f}), but the winner is chosen on cross-validated AUC so the test set '
+                   "stays an unbiased check.")
+    html(ui.callout(f'Winner: <strong>{win["name"]}</strong> (CV AUC {win["cv"]["auc"]:.3f}, '
+                    f'test AUC {win["test"]["auc"]:.3f}). {verdict}'))
+
+
 def tab_batch(model, regions: list[str], threshold: float) -> None:
     html('<p class="as-section-title">Predict many days at once</p>'
          '<p class="as-section-note">Upload a CSV with the columns <code>pm25_today</code>, '
@@ -393,8 +457,8 @@ def tab_batch(model, regions: list[str], threshold: float) -> None:
 def tab_about(metrics: dict) -> None:
     html(f"""<div class="as-prose">
 <h4>Model</h4><p>A Logistic Regression classifier inside a PyCaret pipeline: median imputation for numeric inputs,
-one-hot encoding for region, standard scaling, then Logistic Regression. It was selected on ROC-AUC among the
-models compared in PyCaret and outputs a probability, which the app compares with the
+one-hot encoding for region, standard scaling, then Logistic Regression. It had the highest cross-validated ROC-AUC
+of the 15 models compared with PyCaret (see <em>Model comparison</em>) and outputs a probability, which the app compares with the
 {svc.model_threshold(metrics):.0%} decision threshold.</p>
 <h4>Data</h4><p>{metrics.get("n_rows", "—")} cleaned daily records across the {", ".join(metrics.get("regions", []))}
 regions in the project's demonstration dataset (<code>src/data/raw/air_quality_demo.csv</code>). Each record holds
@@ -422,7 +486,7 @@ def main() -> None:
     except FileNotFoundError as exc:
         st.error(str(exc), icon=":material/error:")
         st.stop()
-    metrics, evaluation = get_metrics(), get_evaluation()
+    metrics, evaluation, comparison = get_metrics(), get_evaluation(), get_comparison()
     regions = metrics.get("regions") or ["East", "North", "South"]
     threshold = svc.model_threshold(metrics)
     init_state(regions)
@@ -441,11 +505,11 @@ def main() -> None:
     open_ = st.session_state.more_open
     st.button("Show Less" if open_ else "Show More", key="toggle_more", on_click=toggle_more,
               icon=":material/expand_less:" if open_ else ":material/expand_more:",
-              help="Insights, scenarios, model performance, batch prediction and model details")
+              help="Insights, scenarios, model performance, model comparison, batch prediction and model details")
     if open_:
         with st.container(key="more_panel"):
-            t1, t2, t3, t4, t5 = st.tabs(["Prediction insights", "Scenario analysis", "Model performance",
-                                          "Batch prediction", "About the model"])
+            t1, t2, t3, t4, t5, t6 = st.tabs(["Prediction insights", "Scenario analysis", "Model performance",
+                                              "Model comparison", "Batch prediction", "About the model"])
             with t1:
                 tab_insights(model)
             with t2:
@@ -453,8 +517,10 @@ def main() -> None:
             with t3:
                 tab_performance(model, metrics, evaluation)
             with t4:
-                tab_batch(model, regions, threshold)
+                tab_comparison(comparison)
             with t5:
+                tab_batch(model, regions, threshold)
+            with t6:
                 tab_about(metrics)
 
     html(ui.footer())

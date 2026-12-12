@@ -17,6 +17,7 @@ from today's PM2.5, temperature, humidity, wind speed, region and month.
 | `src/air_quality/services/prediction.py` | Model loading, input validation, single/batch prediction, contributions |
 | `src/air_quality/ui/` | HTML templates, `static/css/styles.css`, `static/assets/logo.svg`, `render.py` |
 | `src/air_quality/evaluate.py` | Forecast-style evaluation, writes `src/models/evaluation.json` |
+| `src/air_quality/compare.py` | 15-model PyCaret `compare_models()` leaderboard, writes `src/models/model_comparison.json` |
 | `src/models/air_quality_high_risk_model.pkl` | Exported Logistic Regression pipeline |
 | `src/models/model_metrics.json` | CV / hold-out metrics shown in the app sidebar |
 | `src/air_quality/train.py` | Re-creates the cleaning + PyCaret setup and re-exports the model |
@@ -53,7 +54,8 @@ every value inserted into a template is HTML-escaped.
   (System / Light / Dark). Colours are CSS tokens written as `light-dark(light, dark)`, so the switch is instant.
 * The probability comes from `predict_proba`; the class uses the model's threshold (`threshold` in
   `model_metrics.json`, default 0.50 = `LogisticRegression.predict`).
-* **Show More** reveals: prediction insights, scenario analysis, model performance, batch prediction, about the model.
+* **Show More** reveals: prediction insights, scenario analysis, model performance, model comparison, batch prediction,
+  about the model.
 
 ## Evaluation
 `python -m air_quality.evaluate` (≈1 min) writes `src/models/evaluation.json`:
@@ -63,3 +65,13 @@ every value inserted into a template is HTML-escaped.
 * baseline (deployed architecture) vs. engineered model (squares + pairwise interactions, cyclical month, tuned C).
 
 It does not change the deployed model. Metrics that were never computed show as *Not evaluated yet*.
+
+## Model comparison
+`python -m air_quality.compare` (≈1 min) runs PyCaret `compare_models()` on 15 classifiers (Logistic Regression,
+Ridge, LDA, QDA, Naive Bayes, KNN, Decision Tree, Random Forest, Extra Trees, AdaBoost, Gradient Boosting, linear SVM,
+RBF SVM, MLP and a dummy baseline) with exactly the same cleaning, split and pipeline as `air_quality.train`, and
+writes `src/models/model_comparison.json`. For each model it stores the 5-fold CV scores and the hold-out test scores;
+test AUC and average precision come from each model's scores (decision function for Ridge and linear SVM).
+Models are ranked on CV AUC; Logistic Regression is first and is the deployed model, and its row reproduces
+`model_metrics.json`. The app shows the result under **Show More → Model comparison**. XGBoost, CatBoost and
+LightGBM are not in `requirements.txt`, so they are not compared.

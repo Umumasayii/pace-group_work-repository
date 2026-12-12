@@ -129,5 +129,48 @@ def metric(label: str, value: str | None, note: str = "") -> str:
                   extra_class=" as-metric--missing" if missing else "")
 
 
+# Leaderboard columns: (header, section, key, higher is better). section "cv" / "test" / None (top level).
+LEADERBOARD_COLUMNS = [
+    ("CV AUC", "cv", "auc", True),
+    ("Accuracy", "test", "accuracy", True), ("AUC", "test", "auc", True), ("Recall", "test", "recall", True),
+    ("Prec.", "test", "precision", True), ("F1", "test", "f1", True), ("Kappa", "test", "kappa", True),
+    ("MCC", "test", "mcc", True), ("AP", "test", "average_precision", True),
+    ("TT (s)", None, "train_seconds", False),
+]
+
+
+def _cell(model: dict, section: str | None, key: str) -> float:
+    """The value as displayed (3 decimals), so equal-looking values are treated as ties."""
+    return round(model[key] if section is None else model[section][key], 3)
+
+
+def leaderboard_table(rows: list[dict], winner_id: str) -> str:
+    """PyCaret-style comparison table. The winner row is highlighted; the best value of each
+    metric column (ignoring training time) is emphasised."""
+    best = {(sec, key): max(_cell(m, sec, key) for m in rows)
+            for _, sec, key, higher in LEADERBOARD_COLUMNS if higher}
+    head = "".join(f"<th>{html.escape(h)}</th>" for h, *_ in LEADERBOARD_COLUMNS)
+    body = ""
+    for m in rows:
+        is_winner = m["id"] == winner_id
+        name = html.escape(m["name"]) + ('<span class="as-tag">Winner</span>' if is_winner else "")
+        cells = ""
+        for _, sec, key, higher in LEADERBOARD_COLUMNS:
+            v = _cell(m, sec, key)
+            text = f"{v:.1f}" if key == "train_seconds" else f"{v:.3f}"
+            cls = ' class="as-best"' if higher and v == best[(sec, key)] else ""
+            cells += f"<td{cls}>{text}</td>"
+        row_cls = ' class="as-winner"' if is_winner else ""
+        body += f"<tr{row_cls}><td>{name}</td>{cells}</tr>"
+    return ('<div class="as-table-wrap"><table class="as-table as-leaderboard">'
+            '<thead><tr class="as-group"><th></th><th>5-fold CV</th><th colspan="8">Hold-out test set</th><th></th></tr>'
+            f'<tr><th>Model</th>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+
+
+def callout(text: str, icon_name: str = "lightbulb") -> str:
+    """A highlighted one-line note; `text` may contain <strong> markup produced by the caller."""
+    return f'<div class="as-callout">{icon(icon_name, 16)}<span>{text}</span></div>'
+
+
 def footer() -> str:
     return render("footer", repo_url=REPO_URL, raw={"icon_github": icon("github", 16)})

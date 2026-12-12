@@ -17,7 +17,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from air_quality.config import EVALUATION_PATH, METRICS_PATH, MODEL_PATH
+from air_quality.config import COMPARISON_PATH, EVALUATION_PATH, METRICS_PATH, MODEL_PATH
 from air_quality.preprocessing import FEATURES, clean_features
 
 # The exported LogisticRegression classifies with predict(), i.e. probability >= 0.5.
@@ -66,6 +66,36 @@ def load_metrics(path: Path = METRICS_PATH) -> dict:
 def load_evaluation(path: Path = EVALUATION_PATH) -> dict:
     """Extended validation results written by air_quality.evaluate (may be absent)."""
     return _read_json(path)
+
+
+def load_comparison(path: Path = COMPARISON_PATH) -> dict:
+    """15-model PyCaret compare_models() leaderboard written by air_quality.compare (may be absent)."""
+    return _read_json(path)
+
+
+def leaderboard(report: dict) -> list[dict]:
+    """Compared models, highest cross-validated ROC-AUC (the selection metric) first."""
+    return sorted(report.get("models", []), key=lambda m: m["cv"]["auc"], reverse=True)
+
+
+def comparison_summary(report: dict) -> dict:
+    """Winner, runner-up and best-on-test facts for the comparison dashboard."""
+    rows = leaderboard(report)
+    winner = next(m for m in rows if m["id"] == report["winner"])
+    others = [m for m in rows if m["id"] != winner["id"]]
+    # Compared at the 3 decimals shown in the app; on a tie the winner counts as best.
+    top = max(round(m["test"]["auc"], 3) for m in rows)
+    best_test = winner if round(winner["test"]["auc"], 3) == top else next(
+        m for m in rows if round(m["test"]["auc"], 3) == top)
+    return {
+        "rows": rows,
+        "winner": winner,
+        "winner_rank": rows.index(winner) + 1,
+        "runner_up": others[0] if others else None,
+        "best_test": best_test,
+        "winner_best_on_test": best_test is winner,
+        "dummy": next((m for m in rows if m["id"] == "dummy"), None),
+    }
 
 
 def model_threshold(metrics: dict) -> float:

@@ -88,3 +88,24 @@ def test_walk_forward_folds_never_train_on_the_future(data):
     for tr, va in walk_forward_folds(train["day"]):
         assert train.loc[tr, "day"].max() < train.loc[va, "day"].min()
         assert (train.loc[va, "day"].min() - train.loc[tr, "day"].max()).days > GAP_DAYS
+
+
+# --------------------------------------------------------------------------- model comparison
+def test_comparison_has_15_models_and_logistic_regression_wins():
+    report = svc.load_comparison()
+    assert len(report["models"]) == 15
+    assert len({m["id"] for m in report["models"]}) == 15
+    summary = svc.comparison_summary(report)
+    assert summary["winner"]["name"] == "Logistic Regression"
+    assert summary["winner_rank"] == 1                      # top on cross-validated AUC, the selection metric
+    cv_aucs = [m["cv"]["auc"] for m in summary["rows"]]
+    assert cv_aucs == sorted(cv_aucs, reverse=True)
+
+
+def test_comparison_winner_matches_the_deployed_model_metrics():
+    """Same data, split and pipeline as air_quality.train, so the LR row equals the deployed scores."""
+    winner = svc.comparison_summary(svc.load_comparison())["winner"]
+    metrics = svc.load_metrics()
+    assert winner["cv"]["auc"] == pytest.approx(metrics["cv_auc_mean"], abs=1e-3)
+    assert winner["test"]["auc"] == pytest.approx(metrics["holdout_auc"], abs=1e-3)
+    assert winner["test"]["f1"] == pytest.approx(metrics["holdout_f1"], abs=1e-3)
