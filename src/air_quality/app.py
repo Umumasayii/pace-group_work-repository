@@ -357,7 +357,72 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
                      width="stretch")
 
 
-def comparison_dashboard(report: dict, title: bool = True) -> None:
+def _join(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def fitted_model_summary(metrics: dict) -> str:
+    """Short description of the deployed model."""
+    pos = metrics.get("positive_rate")
+    return (f'<div class="as-why as-why--wide"><h4>The model we fitted</h4><p>A <strong>Logistic Regression</strong> '
+            'classifier that estimates the probability that <em>tomorrow</em> will be a high-risk air-quality day. '
+            "It uses today's PM2.5, temperature, humidity and wind speed, plus the region and month. Missing values "
+            "are filled with the median, region is one-hot encoded and all inputs are standardised before the model "
+            f'(PyCaret + scikit-learn). It learned from {metrics.get("n_rows", "the")} cleaned daily records'
+            + (f" ({pos:.0%} of them high-risk days)" if pos is not None else "")
+            + f' and flags a day as high risk when the probability is {svc.model_threshold(metrics):.0%} or more.'
+            "</p></div>")
+
+
+def why_section(s: dict, metrics: dict) -> str:
+    """Why the winner was chosen and why AUC is the comparison metric, from the saved results."""
+    win, runner, dummy, nl = s["winner"], s["runner_up"], s["dummy"], s["best_nonlinear"]
+    pos = metrics.get("positive_rate")
+    lr = [f'<li><strong>Best on the selection metric.</strong> Highest 5-fold cross-validated AUC of all '
+          f'{len(s["rows"])} models ({win["cv"]["auc"]:.3f})'
+          + (f', ahead of {runner["name"]} ({runner["cv"]["auc"]:.3f}).' if runner else ".") + "</li>"]
+    if s["winner_leads"]:
+        lr.append(f'<li><strong>Confirmed on unseen data.</strong> On the hold-out test set it has the highest (or joint-highest) {_join(s["winner_leads"])}.</li>')
+    if nl and nl["cv"]["auc"] < win["cv"]["auc"]:
+        lr.append(f'<li><strong>More complex models did not help.</strong> The best tree, boosting, kernel or '
+                  f'neural-network model ({nl["name"]}, {nl["cv"]["auc"]:.3f}) scores lower, so the inputs affect risk '
+                  'in a mostly straight-line way. Extra complexity would add overfitting risk without a gain.</li>')
+    alt_notes = []
+    if s["ridge"]:
+        alt_notes.append(f'Ridge Classifier ({s["ridge"]["cv"]["auc"]:.3f}) gives only a score, not a probability')
+    if s["lda"]:
+        alt_notes.append(f'LDA ({s["lda"]["cv"]["auc"]:.3f}) is practically tied but makes stronger assumptions '
+                         "(normally distributed inputs with the same spread in both classes) that Logistic "
+                         "Regression does not need")
+    lr.append('<li><strong>Gives a real probability.</strong> The gauge shows the chance of a high-risk day'
+              + (f'. The nearest rivals fall short here: {"; ".join(alt_notes)}.' if alt_notes else ".") + "</li>")
+    lr.append('<li><strong>Explainable.</strong> Each input\'s effect is its coefficient × its standardised value, '
+              "which is exactly what <em>Prediction insights</em> shows.</li>")
+    lr.append('<li><strong>Light and stable.</strong> Trains in seconds, predicts instantly'
+              + (f', and its AUC varies little across folds (± {metrics["cv_auc_std"]:.3f})'
+                 if "cv_auc_std" in metrics else "") + ".</li>")
+
+    auc = []
+    if pos is not None and dummy:
+        auc.append(f'<li><strong>The classes are unbalanced.</strong> Only {pos:.0%} of days are high-risk. A model '
+                   f'that always says "low risk" scores {dummy["test"]["accuracy"]:.0%} accuracy but is useless; its '
+                   f'AUC is {dummy["test"]["auc"]:.3f}. AUC is not fooled by this.</li>')
+    auc += ['<li><strong>It does not depend on a cut-off.</strong> AUC measures how well a model ranks high-risk days '
+            'above low-risk days across every possible threshold. Accuracy, recall, precision and F1 all change with '
+            "the 50% cut-off, which can be tuned later.</li>",
+            "<li><strong>It matches how the app is used.</strong> The app shows a probability, so what matters most is "
+            "that a higher probability really means a riskier day.</li>",
+            "<li><strong>Easy to read and fair across models.</strong> 0.5 is guessing, 1.0 is perfect, and every model "
+            "is scored the same way.</li>",
+            "<li><strong>Chosen on cross-validation, checked on the test set.</strong> The 5-fold average is more stable "
+            "than one split; the hold-out rows are only used to confirm the choice.</li>"]
+    return ('<div class="as-why-grid">'
+            f'<div class="as-why"><h4>Why {win["name"]}?</h4><ul>{"".join(lr)}</ul></div>'
+            f'<div class="as-why"><h4>Why AUC as the comparison metric?</h4><ul>{"".join(auc)}</ul></div>'
+            "</div>")
+
+
+def comparison_dashboard(report: dict, metrics: dict, title: bool = True) -> None:
     """Leaderboard of the models fitted with compare_models(); shown in a tab and in a dialog."""
     if title:
         html('<p class="as-section-title">Model comparison</p>')
@@ -368,6 +433,7 @@ def comparison_dashboard(report: dict, title: bool = True) -> None:
         return
     s = svc.comparison_summary(report)
     rows, win, runner, dummy = s["rows"], s["winner"], s["runner_up"], s["dummy"]
+    html(fitted_model_summary(metrics))
     html(f'<p class="as-section-note">{len(rows)} classifiers trained and ranked with PyCaret '
          f'<code>compare_models()</code> on the same cleaned data and pipeline as the deployed model: '
          f'{report["train_rows"]} rows for 5-fold stratified cross-validation, {report["test_rows"]} held-out rows '
@@ -397,15 +463,16 @@ def comparison_dashboard(report: dict, title: bool = True) -> None:
                    "stays an unbiased check.")
     html(ui.callout(f'Winner: <strong>{win["name"]}</strong> (CV AUC {win["cv"]["auc"]:.3f}, '
                     f'test AUC {win["test"]["auc"]:.3f}). {verdict}'))
+    html(why_section(s, metrics))
 
 
 @st.dialog("Model comparison", width="large", icon=":material/leaderboard:")
-def comparison_dialog(report: dict) -> None:
+def comparison_dialog(report: dict, metrics: dict) -> None:
     # The dialog is rendered outside Streamlit's app container, so it does not inherit the theme's
     # color-scheme that the light-dark() colour tokens rely on. Pass the active theme explicitly.
     theme = getattr(getattr(st.context, "theme", None), "type", None)
     html(f'<style>[data-testid="stDialog"] {{ color-scheme: {"light" if theme == "light" else "dark"}; }}</style>')
-    comparison_dashboard(report, title=False)
+    comparison_dashboard(report, metrics, title=False)
 
 
 def tab_batch(model, regions: list[str], threshold: float) -> None:
@@ -492,8 +559,9 @@ def main() -> None:
     with action:
         if st.button("See model comparison", key="see_comparison", icon=":material/leaderboard:",
                      help="Compare the 15 models fitted with PyCaret compare_models()"):
-            comparison_dialog(comparison)
+            comparison_dialog(comparison, metrics)
     html(ui.hero())
+    html(ui.guide())
 
     left, right = st.columns([1, 1.08], gap="large")
     with left:
@@ -516,7 +584,7 @@ def main() -> None:
             with t3:
                 tab_performance(model, metrics, evaluation)
             with t4:
-                comparison_dashboard(comparison)
+                comparison_dashboard(comparison, metrics)
             with t5:
                 tab_batch(model, regions, threshold)
             with t6:

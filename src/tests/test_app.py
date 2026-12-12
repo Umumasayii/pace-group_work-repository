@@ -97,3 +97,19 @@ def test_see_model_comparison_button_opens_the_dashboard():
     at.button(key="see_comparison").click().run()
     assert not at.exception
     assert "Winner: <strong>Logistic Regression</strong>" in _markup(at)
+
+
+def test_comparison_explains_the_model_choice_and_the_metric():
+    at = _predict(_app())
+    at.button(key="see_comparison").click().run()
+    markup = _markup(at)
+    assert "The model we fitted" in markup
+    assert "Why Logistic Regression?" in markup
+    assert "Why AUC as the comparison metric?" in markup
+
+
+def test_first_visit_guide_explains_what_the_app_does_and_how_to_use_it():
+    markup = _markup(_app())
+    assert "tomorrow's air will be unhealthy" in markup
+    for step in ("Enter today's conditions", "Press Predict Air Quality", "Read the result"):
+        assert step in markup

@@ -86,6 +86,11 @@ def hero() -> str:
     return render("hero")
 
 
+def guide() -> str:
+    """Three-step 'how to use it' strip for first-time visitors."""
+    return render("guide")
+
+
 def field_label(icon_name: str, label: str, unit: str = "") -> str:
     return render("field_label", label=label, unit=unit, raw={"icon": icon(icon_name, 16)})
 

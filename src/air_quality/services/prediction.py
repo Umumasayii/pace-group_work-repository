@@ -68,6 +68,13 @@ def load_evaluation(path: Path = EVALUATION_PATH) -> dict:
     return _read_json(path)
 
 
+# Hold-out metrics in the order they are named in the "Why Logistic Regression" explanation.
+TEST_METRIC_LABELS = [("AUC", "auc"), ("accuracy", "accuracy"), ("F1", "f1"), ("Kappa", "kappa"), ("MCC", "mcc"),
+                      ("average precision", "average_precision"), ("recall", "recall"), ("precision", "precision")]
+# PyCaret ids of models that can learn non-linear effects and interactions (trees, boosting, kernels, networks).
+NONLINEAR_MODELS = {"rf", "et", "gbc", "ada", "dt", "knn", "mlp", "rbfsvm", "lightgbm", "xgboost", "catboost"}
+
+
 def load_comparison(path: Path = COMPARISON_PATH) -> dict:
     """15-model PyCaret compare_models() leaderboard written by air_quality.compare (may be absent)."""
     return _read_json(path)
@@ -95,6 +102,12 @@ def comparison_summary(report: dict) -> dict:
         "best_test": best_test,
         "winner_best_on_test": best_test is winner,
         "dummy": next((m for m in rows if m["id"] == "dummy"), None),
+        "winner_leads": [label for label, key in TEST_METRIC_LABELS
+                         if round(winner["test"][key], 3) == max(round(m["test"][key], 3) for m in rows)],
+        "best_nonlinear": max((m for m in rows if m["id"] in NONLINEAR_MODELS),
+                              key=lambda m: m["cv"]["auc"], default=None),
+        "ridge": next((m for m in rows if m["id"] == "ridge"), None),
+        "lda": next((m for m in rows if m["id"] == "lda"), None),
     }
 
 
