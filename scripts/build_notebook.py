@@ -1,7 +1,8 @@
-"""Builds air_quality_pycaret.ipynb. Run with --exec to execute the cells as a script instead."""
+"""Builds notebooks/air_quality_pycaret.ipynb. Run with --exec to execute the cells as a script instead."""
 import json, sys, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+NB_DIR = os.path.join(os.path.dirname(HERE), "notebooks")
 
 cells = [
 ("md", """# Air Quality – Data Cleaning & PyCaret Model Comparison
@@ -13,7 +14,7 @@ cells = [
 ("code", """import pandas as pd
 import numpy as np
 
-DATA = "../Data/air_quality_demo.csv"
+DATA = "../data/raw/air_quality_demo.csv"
 raw = pd.read_csv(DATA)
 print(raw.shape)
 raw.head()"""),
@@ -70,7 +71,7 @@ print("Regions:", df.region.value_counts().to_dict())
 print("Missing (to be imputed in pipeline):", df.isna().sum()[lambda s: s > 0].to_dict())
 df.describe().T"""),
 
-("code", """df.to_csv("../Data/air_quality_clean.csv", index=False)
+("code", """df.to_csv("../data/processed/air_quality_clean.csv", index=False)
 
 # Quick look at which predictors relate to the target
 print(df.groupby("high_risk_next_day")[["pm25_today", "temperature_c", "humidity_pct", "wind_kmh"]].mean().round(1))
@@ -120,7 +121,7 @@ except Exception as e:
     print("Feature-importance plot not available for this model:", e)"""),
 
 ("code", """final = finalize_model(tuned)          # refit on 100 % of the data
-save_model(final, "air_quality_high_risk_model")"""),
+save_model(final, "../models/air_quality_high_risk_model")"""),
 ]
 
 
@@ -135,7 +136,7 @@ def to_notebook():
                              "outputs": [], "source": lines})
     nb = {"cells": nb_cells, "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3",
           "language": "python"}, "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
-    out = os.path.join(HERE, "air_quality_pycaret.ipynb")
+    out = os.path.join(NB_DIR, "air_quality_pycaret.ipynb")
     with open(out, "w", encoding="utf-8") as f:
         json.dump(nb, f, indent=1)
     print("wrote", out)
@@ -144,7 +145,7 @@ def to_notebook():
 def execute():
     import matplotlib
     matplotlib.use("Agg")
-    os.chdir(HERE)
+    os.chdir(NB_DIR)
     g = {"display": print}
     for kind, src in cells:
         if kind != "code":

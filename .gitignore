@@ -1,4 +1,23 @@
-logs.log
+# Python
 __pycache__/
 *.pyc
+.venv/
+venv/
+.env
+
+# Jupyter
 .ipynb_checkpoints/
+
+# PyCaret / training by-products
+logs.log
+catboost_info/
+notebooks/*.png
+
+# Generated data (keep folder via .gitkeep)
+data/processed/*
+!data/processed/.gitkeep
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

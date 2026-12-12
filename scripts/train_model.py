@@ -1,12 +1,12 @@
 """
 Train and export the Logistic Regression model used by the Streamlit app.
 
-Reproduces the cleaning + PyCaret setup from Scripts/air_quality_pycaret.ipynb,
+Reproduces the cleaning + PyCaret setup from notebooks/air_quality_pycaret.ipynb,
 trains Logistic Regression (chosen on AUC), refits it on 100 % of the data
-and saves it as App/air_quality_high_risk_model.pkl.
+and saves it as models/air_quality_high_risk_model.pkl (+ models/model_metrics.json).
 
 Run from anywhere:
-    python App/train_model.py
+    python scripts/train_model.py
 """
 import json
 from pathlib import Path
@@ -22,9 +22,10 @@ from pycaret.classification import (
     setup,
 )
 
-APP_DIR = Path(__file__).resolve().parent
-DATA = APP_DIR.parent / "Data" / "air_quality_demo.csv"
-MODEL_NAME = APP_DIR / "air_quality_high_risk_model"  # PyCaret adds ".pkl"
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data" / "raw" / "air_quality_demo.csv"
+MODELS_DIR = ROOT / "models"
+MODEL_NAME = MODELS_DIR / "air_quality_high_risk_model"  # PyCaret adds ".pkl"
 
 
 def clean(raw: pd.DataFrame) -> pd.DataFrame:
@@ -40,6 +41,7 @@ def clean(raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    MODELS_DIR.mkdir(exist_ok=True)
     model_df = clean(pd.read_csv(DATA))
 
     setup(
@@ -76,7 +78,7 @@ def main() -> None:
         "positive_rate": round(float(model_df["high_risk_next_day"].mean()), 4),
         "regions": sorted(model_df["region"].dropna().unique().tolist()),
     }
-    (APP_DIR / "model_metrics.json").write_text(json.dumps(metrics, indent=2))
+    (MODELS_DIR / "model_metrics.json").write_text(json.dumps(metrics, indent=2))
 
     print(f"Saved {MODEL_NAME}.pkl")
     print(json.dumps(metrics, indent=2))

@@ -6,29 +6,29 @@ from today's PM2.5, temperature, humidity, wind speed, region and month.
 ## Model
 * **Logistic Regression**, selected from PyCaret's `compare_models` by **AUC**.
 * PyCaret pipeline: median imputation → one-hot `region` → standard scaling → Logistic Regression.
-* Scores (see `model_metrics.json`): 5-fold CV AUC **0.885 ± 0.038**, hold-out AUC **0.888**,
+* Scores (see `models/model_metrics.json`): 5-fold CV AUC **0.885 ± 0.038**, hold-out AUC **0.888**,
   hold-out accuracy 83.3 %, recall 67.7 %.
 * Final model is refit on 100 % of the cleaned data (957 rows).
 
 ## Files
 | File | Purpose |
 |------|---------|
-| `app.py` | Streamlit app (single prediction + CSV batch prediction) |
-| `air_quality_high_risk_model.pkl` | Exported Logistic Regression pipeline |
-| `model_metrics.json` | CV / hold-out metrics shown in the app sidebar |
-| `train_model.py` | Re-creates the cleaning + PyCaret setup and re-exports the model |
+| `app/app.py` | Streamlit app (single prediction + CSV batch prediction) |
+| `models/air_quality_high_risk_model.pkl` | Exported Logistic Regression pipeline |
+| `models/model_metrics.json` | CV / hold-out metrics shown in the app sidebar |
+| `scripts/train_model.py` | Re-creates the cleaning + PyCaret setup and re-exports the model |
 | `requirements.txt` | Pinned dependencies (Python 3.11) |
 
 ## Run locally
 From the repository root:
 ```bash
-pip install -r App/requirements.txt
-streamlit run App/app.py
+pip install -r requirements.txt
+streamlit run app/app.py
 ```
 
 To retrain / re-export the model:
 ```bash
-python App/train_model.py
+python scripts/train_model.py
 ```
 
 ## Using the app
