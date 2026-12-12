@@ -1,81 +1,218 @@
-# PACE Group Work – Air Quality Risk Prediction
+<div align="center">
 
-Group repository for the PACE AI training. This project predicts whether **tomorrow will be a
-high-risk air-quality day** (`high_risk_next_day`) from today's PM2.5, temperature, humidity,
-wind speed, region and month. It uses PyCaret for model selection and Streamlit for the web app.
+# 🌫️ Air Quality Risk Predictor
+
+**Predict whether tomorrow will be a high-risk air-quality day from today's weather and pollution readings.**
+
+[![CI](https://github.com/Umumasayii/pace-group_work-repository/actions/workflows/ci.yml/badge.svg)](https://github.com/Umumasayii/pace-group_work-repository/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
+![PyCaret 3.3.2](https://img.shields.io/badge/PyCaret-3.3.2-orange.svg)
+![Streamlit](https://img.shields.io/badge/app-Streamlit-FF4B4B.svg)
+
+*PACE AI Training · Group project*
+
+</div>
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Results](#results)
+- [Quick start](#quick-start)
+- [Using the app](#using-the-app)
+- [How it works](#how-it-works)
+- [Project structure](#project-structure)
+- [Development](#development)
+- [Limitations and next steps](#limitations-and-next-steps)
+- [Contributing](#contributing)
+
+## Overview
+
+Poor air quality is a health risk, especially for children, older people and anyone with
+asthma or heart conditions. A day's warning gives people time to limit outdoor activity.
+
+This project trains a classifier on daily readings from three regions. Given **today's** conditions,
+it predicts the probability that **tomorrow** will be a high-risk air-quality day.
+
+| | |
+|---|---|
+| **Task** | Binary classification: `high_risk_next_day` (0 / 1) |
+| **Inputs** | PM2.5 (µg/m³), temperature (°C), humidity (%), wind speed (km/h), region, month |
+| **Data** | 969 daily records, 1 Jan – 15 Nov 2025, regions North / South / East |
+| **Model** | Logistic Regression, one of three linear models tied for the best AUC in PyCaret's comparison |
+| **Interface** | Streamlit web app with single and batch (CSV) prediction |
+
+## Results
+
+| Metric | Score | What it means |
+|--------|------:|---------------|
+| ROC AUC (5-fold CV) | **0.885 ± 0.038** | Ranks risky days above safe days 88 % of the time |
+| ROC AUC (hold-out) | **0.888** | Same on 20 % of data never used in training |
+| Accuracy (hold-out) | 83.3 % | About 5 in 6 days classified correctly |
+| Recall (hold-out) | 67.7 % | Catches about 2 in 3 truly high-risk days |
+| F1 (hold-out) | 0.724 | Balance of precision and recall |
+
+About **32 %** of days in the data are high-risk. The strongest signal is today's PM2.5:
+it averages **78 µg/m³** before high-risk days and **54 µg/m³** before normal days.
+
+Full metrics: [`src/models/model_metrics.json`](src/models/model_metrics.json).
+
+## Quick start
+
+**Prerequisite:** Python **3.11**. PyCaret 3.3.2 does not support Python 3.12 or later.
+
+```bash
+git clone https://github.com/Umumasayii/pace-group_work-repository.git
+cd pace-group_work-repository
+
+python3.11 -m venv .venv
+source .venv/bin/activate              # Windows: .venv\Scripts\activate
+pip install -r requirements.txt        # also installs the project package from src/
+
+streamlit run src/air_quality/app.py   # opens http://localhost:8501
+```
+
+The trained model is already in the repository, so you can run the app without retraining.
+
+<details>
+<summary><b>Run with Docker instead</b></summary>
+
+```bash
+docker build -t air-quality-app .
+docker run -p 8501:8501 air-quality-app
+```
+
+Then open <http://localhost:8501>.
+</details>
+
+## Using the app
+
+**Single prediction:** enter today's readings and press **Predict**. The app shows the
+probability that tomorrow is high-risk and a clear *High risk* / *Not high risk* verdict.
+
+**Batch prediction:** upload a CSV and download the predictions for every row. Required columns:
+
+```csv
+day,pm25_today,temperature_c,humidity_pct,wind_kmh,region
+2025-07-11,103.4,19.9,45.4,11.2,South
+2025-03-28,42.4,32.0,37.8,10.9,North
+```
+
+`month` can be given instead of `day`. Uploaded files go through the same cleaning as the
+training data, and missing values are filled automatically.
+
+**Decision threshold (sidebar):** the default is 0.50. Lowering it flags more days as high-risk.
+That catches more of the dangerous days (higher recall) at the cost of more false alarms.
+For a public-health warning, missing a dangerous day usually costs more than a false alarm.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Raw CSV<br/>969 rows] --> B[Cleaning<br/>preprocessing.py]
+    B --> C[PyCaret pipeline<br/>impute → one-hot → scale]
+    C --> D[Logistic Regression]
+    D --> E[(model .pkl)]
+    E --> F[Streamlit app]
+```
+
+**1. Data cleaning** ([`src/air_quality/preprocessing.py`](src/air_quality/preprocessing.py)).
+The same code is used for training and in the app, so both always clean data the same way.
+
+| Issue found | Rows | Fix |
+|-------------|-----:|-----|
+| Exact duplicate rows | 12 | Dropped |
+| Inconsistent region labels (`' north '`, `'south'`) | 16 | Trimmed and title-cased |
+| PM2.5 = 600 (placeholder code, ~5× the real maximum) | 4 | Treated as missing |
+| Humidity = 145 % (physically impossible) | 4 | Treated as missing |
+| Missing PM2.5 / humidity / wind readings | 8 / 11 / 20 | Median imputation inside the pipeline |
+| Date stored as text | – | Parsed; `month` extracted as a feature |
+
+**2. Model selection** ([`src/notebooks/air_quality_pycaret.ipynb`](src/notebooks/air_quality_pycaret.ipynb)).
+PyCaret compared a range of classifiers with stratified 10-fold cross-validation and ranked them by
+**AUC**. AUC doesn't depend on the decision threshold, which matters because the classes are imbalanced.
+Three linear models came out on top, effectively tied, ahead of the tree-based ensembles:
+
+| Model | CV AUC |
+|-------|-------:|
+| Ridge Classifier | 0.8867 |
+| Linear Discriminant Analysis | 0.8867 |
+| **Logistic Regression** ✔ | 0.8866 |
+| Gradient Boosting | 0.8628 |
+| Random Forest | 0.8603 |
+
+Logistic Regression was chosen because it outputs probabilities (Ridge does not), which the app's
+adjustable threshold relies on, and because it's easy to interpret.
+
+**3. Training** ([`src/air_quality/train.py`](src/air_quality/train.py)).
+The model is scored with 5-fold CV on 80 % of the data and on a 20 % hold-out set. It is then refit
+on all 957 cleaned rows and saved to `src/models/`.
 
 ## Project structure
 
 ```
 pace-group_work-repository/
-├── .github/workflows/          # CI: runs the tests on every push and pull request
-├── .streamlit/                 # Streamlit server/theme settings
+├── .github/workflows/ci.yml     # Runs the test suite on every push and pull request
+├── .streamlit/config.toml       # Streamlit server and theme settings
 ├── docs/
-│   └── app.md                  # Web app and model details
+│   └── app.md                   # Detailed app and model notes
 ├── src/
-│   ├── air_quality/            # Python package: all project code
-│   │   ├── config.py           # File paths (data, models)
-│   │   ├── preprocessing.py    # Data cleaning used by BOTH training and the app
-│   │   ├── train.py            # Retrain + export the model and metrics
-│   │   └── app.py              # Streamlit web application
+│   ├── air_quality/             # Python package: all project code
+│   │   ├── config.py            # File paths (data, models), one place
+│   │   ├── preprocessing.py     # Cleaning rules shared by training and app
+│   │   ├── train.py             # Train, evaluate and export the model
+│   │   └── app.py               # Streamlit web application
 │   ├── data/
-│   │   ├── raw/                # Original, untouched data (never edit by hand)
-│   │   │   └── air_quality_demo.csv
-│   │   ├── processed/          # Cleaned data produced by the notebook (git-ignored)
-│   │   └── README.md           # Data dictionary
-│   ├── models/                 # Trained model artefacts
-│   │   ├── air_quality_high_risk_model.pkl
-│   │   └── model_metrics.json
-│   ├── notebooks/              # Exploration, cleaning & model comparison
-│   │   ├── air_quality_pycaret.ipynb
-│   │   └── build_notebook.py   # Regenerates the notebook from source
-│   └── tests/                  # pytest test suite
-├── Dockerfile                  # Container image for the app
-├── pyproject.toml              # Package metadata + pytest settings
-├── requirements.txt            # Dependencies (also installs src/air_quality)
-├── requirements-dev.txt        # + Jupyter and pytest for development
-└── README.md
+│   │   ├── raw/                 # Original data (read-only)
+│   │   ├── processed/           # Generated by the notebook (git-ignored)
+│   │   └── README.md            # Data dictionary
+│   ├── models/                  # Trained model (.pkl) and metrics (.json)
+│   ├── notebooks/               # Exploratory analysis and model comparison
+│   └── tests/                   # pytest test suite
+├── Dockerfile                   # Container image for the app
+├── pyproject.toml               # Package metadata and pytest settings
+├── requirements.txt             # Runtime dependencies (pinned)
+└── requirements-dev.txt         # Plus Jupyter and pytest
 ```
 
-Only `src/air_quality/` is packaged when installed; `data/`, `models/`, `notebooks/` and
-`tests/` sit beside it inside `src/` and are found through `src/air_quality/config.py`.
+See [`src/data/README.md`](src/data/README.md) for the full data dictionary.
 
-## Getting started
-
-Requires **Python 3.11** (PyCaret 3.3.2 does not support 3.12+). Run all commands from the repository root.
+## Development
 
 ```bash
-python3.11 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt   # or requirements.txt for the app only
+pip install -r requirements-dev.txt    # adds Jupyter and pytest
 ```
-
-Both requirements files install the `air_quality` package from `src/` in editable mode,
-so code changes take effect without reinstalling.
 
 | Task | Command |
 |------|---------|
-| Run the web app | `streamlit run src/air_quality/app.py` |
 | Run the tests | `pytest` |
 | Retrain the model | `python -m air_quality.train` |
-| Run the app in Docker | `docker build -t air-quality-app .` then `docker run -p 8501:8501 air-quality-app` |
-| Explore the analysis | open `src/notebooks/air_quality_pycaret.ipynb` (run it from the `src/notebooks/` folder) |
-| Regenerate the notebook | `python src/notebooks/build_notebook.py` ⚠️ overwrites the notebook and its outputs |
+| Open the analysis notebook | `jupyter lab src/notebooks/air_quality_pycaret.ipynb` |
+| Regenerate the notebook from source | `python src/notebooks/build_notebook.py` ⚠️ overwrites the notebook and its outputs |
 
-## Model summary
+The test suite covers the cleaning rules, the saved model and a start-up test of the Streamlit app.
+GitHub Actions runs it on every pull request.
 
-Logistic Regression, selected on AUC with PyCaret `compare_models`.
-5-fold CV AUC **0.885 ± 0.038**, hold-out AUC **0.888**, accuracy 83.3 %, recall 67.7 %.
-Full metrics are in [`src/models/model_metrics.json`](src/models/model_metrics.json); details are in [`docs/app.md`](docs/app.md).
+To read data and models from a different folder, for example in a deployment, set the
+`AIR_QUALITY_HOME` environment variable to a folder containing `data/` and `models/`.
+
+## Limitations and next steps
+
+- **Random train/test split on time-ordered data.** Days are shuffled before splitting, so the model
+  is partly evaluated on days that come *before* days it trained on. A time-based split
+  (train on earlier months, test on later ones) would give a more honest estimate.
+- **Recall of 68 %.** About one in three high-risk days is missed at the default threshold.
+- **Only today's readings.** Features such as yesterday's PM2.5 or the 3-day trend would likely
+  improve the forecast.
+- **Small demo dataset.** 957 cleaned rows from three regions over less than a year.
 
 ## Contributing
 
-1. Create a branch: `git checkout -b feature/<short-description>`
-2. Keep raw data in `src/data/raw/`, notebooks in `src/notebooks/`, tests in `src/tests/`,
-   and all Python code in `src/air_quality/`. Add new file paths to `config.py` instead of hard-coding them.
-3. Change cleaning rules **only** in `src/air_quality/preprocessing.py` so training and the app stay
-   in sync, then retrain the model. (The notebook keeps its own copy of the cleaning steps as
-   documentation; update it too.)
-4. Run `pytest` before pushing; CI runs it on every pull request.
-5. Clear large notebook outputs before committing where possible.
-6. Open a pull request to `main` for review.
+1. Create a branch from `main`: `git checkout -b feature/<short-description>`
+2. Put Python code in `src/air_quality/`, and add new file paths to `config.py` instead of
+   hard-coding them.
+3. Change cleaning rules **only** in `preprocessing.py`, then retrain the model. The notebook keeps
+   its own copy of the cleaning steps for explanation; update it too.
+4. Run `pytest` before pushing.
+5. Open a pull request to `main`. CI must pass before merging.
