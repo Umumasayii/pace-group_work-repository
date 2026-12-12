@@ -1,4 +1,4 @@
-# Air Quality Risk Predictor – Streamlit App
+# AirSense AI – Streamlit App
 
 Predicts whether **tomorrow will be a high-risk air-quality day** (`high_risk_next_day`)
 from today's PM2.5, temperature, humidity, wind speed, region and month.
@@ -13,7 +13,7 @@ from today's PM2.5, temperature, humidity, wind speed, region and month.
 ## Files
 | File | Purpose |
 |------|---------|
-| `src/air_quality/app.py` | Streamlit app (single prediction + CSV batch prediction) |
+| `src/air_quality/app.py` | AirSense AI Streamlit app (7 pages, see below) |
 | `src/models/air_quality_high_risk_model.pkl` | Exported Logistic Regression pipeline |
 | `src/models/model_metrics.json` | CV / hold-out metrics shown in the app sidebar |
 | `src/air_quality/train.py` | Re-creates the cleaning + PyCaret setup and re-exports the model |
@@ -34,8 +34,20 @@ python -m air_quality.train
 ```
 
 ## Using the app
-* **Single prediction** – enter today's readings and press *Predict*.
-* **Batch prediction** – upload a CSV with `pm25_today, temperature_c, humidity_pct, wind_kmh, region`
-  and `month` or `day` (YYYY-MM-DD). The same cleaning as training is applied
-  (region labels tidied, PM2.5 = 600 and humidity > 100 % treated as missing). Results can be downloaded.
-* **Decision threshold** (sidebar) – lower it to catch more high-risk days at the cost of more false alarms.
+Navigate with the sidebar. Every page uses the trained model, the project dataset and `model_metrics.json`.
+
+| Page | What it does |
+|------|--------------|
+| **Overview** | Current inputs, tomorrow's high-risk probability, last 7 recorded days of PM2.5, shortcuts |
+| **Risk forecast** | Enter today's readings → probability gauge; decision threshold slider; CSV **batch prediction** with download |
+| **Explainable AI** | Exact per-input contributions of the Logistic Regression (coefficient × standardised value, region grouped) |
+| **Scenario lab** | Move PM2.5 / temperature / humidity / wind sliders and compare against the last forecast (percentage-point change) |
+| **Historical trends** | PM2.5 series per region over 7/30/90 days or all data, summary stats, CSV download |
+| **Action center** | Audience-specific preparation guidance, driven by the current forecast vs. threshold (no notifications are sent) |
+| **Model performance** | Hold-out and CV metrics, coefficients, pipeline steps, planned chronological validation |
+
+* **Decision threshold** (Risk forecast page) – lower it to catch more high-risk days at the cost of more false alarms; it applies on every page.
+* **Batch CSV** – columns `pm25_today, temperature_c, humidity_pct, wind_kmh, region` and `month` or `day` (YYYY-MM-DD).
+  The same cleaning as training is applied (region labels tidied, PM2.5 ≥ 600 and humidity outside 0–100 % treated as missing).
+
+See [deployment.md](deployment.md) for how changes reach the live Streamlit app.

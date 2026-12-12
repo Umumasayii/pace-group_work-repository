@@ -1,4 +1,4 @@
-# AirSense AI theme (read when running `streamlit run App/app.py` from the repository root)
+# AirSense AI theme (read when running `streamlit run src/air_quality/app.py` from the repository root)
 [theme]
 base = "light"
 primaryColor = "#087e80"
