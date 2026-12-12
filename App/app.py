@@ -1,7 +1,7 @@
 """
 Air Quality High-Risk Predictor - Streamlit app.
 
-Uses the PyCaret pipeline (median imputation -> one-hot region -> scaling ->
+Uses the scikit-learn pipeline (median imputation -> scaling / one-hot region ->
 Logistic Regression) exported by train_model.py to predict whether TOMORROW
 will be a high-risk air-quality day.
 
@@ -48,8 +48,10 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     df["region"] = df["region"].astype(str).str.strip().str.title()
     for col in ["pm25_today", "temperature_c", "humidity_pct", "wind_kmh", "month"]:
         df[col] = pd.to_numeric(df[col], errors="coerce")
-    df.loc[df["pm25_today"] >= 600, "pm25_today"] = np.nan
+    # Same rules as train_model.load_data()
+    df.loc[(df["pm25_today"] < 0) | (df["pm25_today"] >= 600), "pm25_today"] = np.nan
     df.loc[~df["humidity_pct"].between(0, 100), "humidity_pct"] = np.nan
+    df.loc[df["wind_kmh"] < 0, "wind_kmh"] = np.nan
     return df[FEATURES]
 
 
@@ -63,25 +65,30 @@ def predict(model, X: pd.DataFrame, threshold: float) -> pd.DataFrame:
 
 model = load_model()
 metrics = load_metrics()
+# Threshold tuned in train_model.py (>= 80 % recall on validation); rounded to the slider step.
+default_threshold = min(0.95, max(0.05, round(metrics.get("threshold", 0.5) / 0.05) * 0.05))
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
     st.header("⚙️ Settings")
     threshold = st.slider(
-        "Decision threshold", 0.05, 0.95, 0.50, 0.05,
+        "Decision threshold", 0.05, 0.95, default_threshold, 0.05,
         help="Probability at or above which a day is flagged as HIGH RISK. "
+             "Default comes from training (chosen for >= 80 % recall on validation). "
              "Lower it to catch more risky days (higher recall, more false alarms).",
     )
     st.divider()
     st.header("📊 Model")
-    st.write(f"**{metrics.get('model', 'Logistic Regression')}** (selected on AUC)")
+    st.write(f"**{metrics.get('model', 'Logistic Regression')}** (selected on average precision)")
     if metrics:
         c1, c2 = st.columns(2)
-        c1.metric("CV AUC", f"{metrics['cv_auc_mean']:.3f}", help=f"5-fold CV, ± {metrics['cv_auc_std']:.3f}")
+        c1.metric("CV AUC", f"{metrics['cv_auc_mean']:.3f}", help=f"5 time-ordered folds, ± {metrics['cv_auc_std']:.3f}")
         c2.metric("Hold-out AUC", f"{metrics['holdout_auc']:.3f}")
         c1.metric("Accuracy", f"{metrics['holdout_accuracy']:.1%}")
         c2.metric("Recall", f"{metrics['holdout_recall']:.1%}")
-        st.caption(f"Trained on {metrics['n_rows']} days · {metrics['positive_rate']:.0%} were high-risk.")
+        st.caption(f"Trained on {metrics['n_rows']} rows before {metrics.get('cutoff', '?')} · "
+                   f"{metrics['positive_rate']:.0%} were high-risk. Hold-out metrics use the "
+                   f"trained threshold {metrics.get('threshold', 0.5):.2f}.")
 
 # ---------------------------------------------------------------- header
 st.title("🌫️ Air Quality Risk Predictor")
@@ -150,4 +157,5 @@ with tab_batch:
             "air_quality_predictions.csv", "text/csv",
         )
 
-st.caption("Model: PyCaret pipeline - median imputation → one-hot region → standard scaling → Logistic Regression.")
+st.caption("Model: scikit-learn pipeline - median imputation → standard scaling / one-hot region → Logistic Regression, "
+           "validated on time-ordered folds.")
