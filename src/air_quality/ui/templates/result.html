@@ -1,0 +1,15 @@
+<div class="as-result as-result--$level" role="status" aria-live="polite">
+  <div class="as-gauge">
+    <svg viewBox="0 0 240 140" role="img" aria-label="$pct percent probability of high-risk air quality tomorrow">
+      <path d="M20 120 A100 100 0 0 1 220 120" class="as-gauge-track"/>
+      <path d="M20 120 A100 100 0 0 1 220 120" class="as-gauge-fill" pathLength="100" style="stroke-dasharray:$dash 100"/>
+      <line x1="$tx1" y1="$ty1" x2="$tx2" y2="$ty2" class="as-gauge-tick"/>
+    </svg>
+    <div class="as-gauge-value"><span class="as-pct">$pct</span><span class="as-pct-sign">%</span></div>
+  </div>
+  <p class="as-result-caption">Probability of high-risk air quality tomorrow</p>
+  <div class="as-badge as-badge--$level">$icon<span>$label</span></div>
+  <p class="as-result-text">$explanation</p>
+  <div class="as-advice">$icon_advice<p>$advice</p></div>
+  <p class="as-result-meta">Decision threshold $threshold% · $region · $month · Logistic Regression</p>
+</div>

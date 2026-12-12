@@ -26,3 +26,4 @@ MODELS_DIR = SRC_DIR / "models"
 MODEL_NAME = "air_quality_high_risk_model"          # PyCaret adds ".pkl" when saving
 MODEL_PATH = MODELS_DIR / f"{MODEL_NAME}.pkl"
 METRICS_PATH = MODELS_DIR / "model_metrics.json"
+EVALUATION_PATH = MODELS_DIR / "evaluation.json"     # written by air_quality.evaluate

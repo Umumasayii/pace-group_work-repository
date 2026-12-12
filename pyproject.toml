@@ -12,6 +12,9 @@ requires-python = ">=3.11,<3.12"
 where = ["src"]
 include = ["air_quality*"]   # only the code is packaged, not data/models/notebooks/tests
 
+[tool.setuptools.package-data]
+air_quality = ["ui/templates/*.html", "ui/static/css/*.css", "ui/static/assets/*.svg"]
+
 [tool.pytest.ini_options]
 testpaths = ["src/tests"]
 pythonpath = ["src"]

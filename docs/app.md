@@ -13,7 +13,10 @@ from today's PM2.5, temperature, humidity, wind speed, region and month.
 ## Files
 | File | Purpose |
 |------|---------|
-| `src/air_quality/app.py` | AirSense AI Streamlit app (7 pages, see below) |
+| `src/air_quality/app.py` | Streamlit app: page layout and widgets (single page) |
+| `src/air_quality/services/prediction.py` | Model loading, input validation, single/batch prediction, contributions |
+| `src/air_quality/ui/` | HTML templates, `static/css/styles.css`, `static/assets/logo.svg`, `render.py` |
+| `src/air_quality/evaluate.py` | Forecast-style evaluation, writes `src/models/evaluation.json` |
 | `src/models/air_quality_high_risk_model.pkl` | Exported Logistic Regression pipeline |
 | `src/models/model_metrics.json` | CV / hold-out metrics shown in the app sidebar |
 | `src/air_quality/train.py` | Re-creates the cleaning + PyCaret setup and re-exports the model |
@@ -33,21 +36,27 @@ To retrain / re-export the model:
 python -m air_quality.train
 ```
 
+## Architecture
+
+Native Streamlit widgets (inputs, buttons, tabs) are styled by an external stylesheet; HTML templates only
+present results. Every button therefore runs Python directly – no custom component or separate API is needed,
+and the app deploys unchanged on Streamlit Community Cloud. CSS targets only our own `.as-*` classes, Streamlit
+`data-testid` attributes and the `.st-key-<key>` classes of keyed widgets, never generated class names.
+Templates are rendered with `st.markdown(..., unsafe_allow_html=True)` because `st.html` strips `<style>` and `<svg>`;
+every value inserted into a template is HTML-escaped.
+
 ## Using the app
-Navigate with the sidebar. Every page uses the trained model, the project dataset and `model_metrics.json`.
+* Enter the four measurements, region and month, then **Predict Air Quality**. Empty or out-of-range inputs show a
+  validation message instead of a prediction.
+* The probability comes from `predict_proba`; the class uses the model's threshold (`threshold` in
+  `model_metrics.json`, default 0.50 = `LogisticRegression.predict`).
+* **Show More** reveals: prediction insights, scenario analysis, model performance, batch prediction, about the model.
 
-| Page | What it does |
-|------|--------------|
-| **Overview** | Current inputs, tomorrow's high-risk probability, last 7 recorded days of PM2.5, shortcuts |
-| **Risk forecast** | Enter today's readings → probability gauge; decision threshold slider; CSV **batch prediction** with download |
-| **Explainable AI** | Exact per-input contributions of the Logistic Regression (coefficient × standardised value, region grouped) |
-| **Scenario lab** | Move PM2.5 / temperature / humidity / wind sliders and compare against the last forecast (percentage-point change) |
-| **Historical trends** | PM2.5 series per region over 7/30/90 days or all data, summary stats, CSV download |
-| **Action center** | Audience-specific preparation guidance, driven by the current forecast vs. threshold (no notifications are sent) |
-| **Model performance** | Hold-out and CV metrics, coefficients, pipeline steps, planned chronological validation |
+## Evaluation
+`python -m air_quality.evaluate` (≈1 min) writes `src/models/evaluation.json`:
+* chronological 80:20 hold-out by date with a one-day gap (the target is the next day, so the last training day is dropped),
+* walk-forward (expanding-window) CV with 5 folds on the training period – also used to tune the engineered model,
+* LOOCV on the training period (supplementary; ignores time order),
+* baseline (deployed architecture) vs. engineered model (squares + pairwise interactions, cyclical month, tuned C).
 
-* **Decision threshold** (Risk forecast page) – lower it to catch more high-risk days at the cost of more false alarms; it applies on every page.
-* **Batch CSV** – columns `pm25_today, temperature_c, humidity_pct, wind_kmh, region` and `month` or `day` (YYYY-MM-DD).
-  The same cleaning as training is applied (region labels tidied, PM2.5 ≥ 600 and humidity outside 0–100 % treated as missing).
-
-See [deployment.md](deployment.md) for how changes reach the live Streamlit app.
+It does not change the deployed model. Metrics that were never computed show as *Not evaluated yet*.

@@ -62,9 +62,11 @@ def main() -> None:
         "holdout_auc": round(float(holdout["AUC"].iloc[0]), 4),
         "holdout_accuracy": round(float(holdout["Accuracy"].iloc[0]), 4),
         "holdout_recall": round(float(holdout["Recall"].iloc[0]), 4),
+        "holdout_precision": round(float(holdout["Prec."].iloc[0]), 4),
         "holdout_f1": round(float(holdout["F1"].iloc[0]), 4),
         "n_rows": int(len(model_df)),
         "positive_rate": round(float(model_df[TARGET].mean()), 4),
+        "threshold": 0.5,                        # LogisticRegression.predict() cut-off, used by the app
         "regions": sorted(model_df["region"].dropna().unique().tolist()),
     }
     METRICS_PATH.write_text(json.dumps(metrics, indent=2))
