@@ -17,7 +17,7 @@ Last updated: 2026-12-12
 8. [Modelling — Phase 2: scikit-learn with temporal validation](#8-modelling--phase-2-scikit-learn-with-temporal-validation)
 9. [Decision threshold](#9-decision-threshold)
 10. [Results](#10-results)
-11. [Streamlit web app](#11-streamlit-web-app)
+11. [AirSense AI web app](#11-airsense-ai-web-app)
 12. [How to reproduce](#12-how-to-reproduce)
 13. [Limitations and next steps](#13-limitations-and-next-steps)
 14. [Change log](#14-change-log)
@@ -53,6 +53,7 @@ Work was done in two phases:
 pace-group_work-repository/
 ├── PROJECT_DOCUMENTATION.md        ← this file
 ├── README.md
+├── .streamlit/config.toml          AirSense AI theme (colours, font)
 ├── Data/
 │   └── air_quality_demo.csv        raw dataset (969 rows)
 ├── Scripts/
@@ -60,7 +61,8 @@ pace-group_work-repository/
 │   └── build_air_quality_nb.py     script that generates the notebook
 └── App/
     ├── train_model.py              Phase 2: trains, validates and exports the model
-    ├── app.py                      Streamlit app
+    ├── app.py                      AirSense AI Streamlit app (7 pages)
+    ├── style.css                   AirSense AI visual design
     ├── air_quality_high_risk_model.pkl   exported sklearn Pipeline
     ├── model_metrics.json          metrics + tuned threshold (read by the app)
     ├── holdout_predictions.csv     per-row predictions on the hold-out period
@@ -350,26 +352,39 @@ value is the change in log-odds per 1 standard deviation:
 
 ---
 
-## 11. Streamlit web app
+## 11. AirSense AI web app
 
-File: `App/app.py`
+Files: `App/app.py` (pages and logic), `App/style.css` (visual design), `.streamlit/config.toml`
+(theme colours and font). The interface follows the group's **AirSense AI design prototype**
+(`AirSense_AI_Design.html`): a navy sidebar, teal accents and white cards. Unlike the prototype,
+every number, chart and explanation comes from the **trained model, `model_metrics.json` or the
+dataset**. Nothing is simulated.
 
-- **Single prediction:** enter PM2.5, temperature, humidity, wind, region and date, then get the
-  probability and a High risk / Not high risk verdict.
-- **Batch prediction:** upload a CSV with `pm25_today, temperature_c, humidity_pct,
-  wind_kmh, region` and `month` or `day` (YYYY-MM-DD). The training cleaning rules are applied
-  and results can be downloaded. Unknown regions produce a warning and are scored with no
-  region effect.
-- **Sidebar:** a decision-threshold slider (default = trained threshold) and key metrics
-  read from `model_metrics.json`.
+| Page | What it shows | Source |
+|------|---------------|--------|
+| **Overview** | Hero banner; latest PM2.5 and wind (15 Nov 2025); current forecast probability; model status; 30-day PM2.5 chart; tomorrow's outlook | Dataset + model |
+| **Risk forecast** | Input form (region, PM2.5, temperature, humidity, wind, month) → probability gauge with threshold tick; threshold slider; batch CSV scoring with download | Model |
+| **Explainable AI** | Per-feature contributions for the current forecast (diverging bars, log-odds) and the model's overall coefficients | Model coefficients |
+| **Scenario lab** | What-if sliders → baseline vs alternative probability and change in percentage points | Model |
+| **Historical trends** | Region and period filters; PM2.5 line chart with hover tooltip; ▲ markers on days followed by a high-risk day; data table; CSV download; summary tiles | Dataset |
+| **Action center** | Alert-workflow status based on the current forecast vs threshold; audience-specific preparation guidance | Model + fixed guidance text |
+| **Model performance** | Previous PyCaret results; hold-out KPIs; chronological split and fold diagram (to scale); validation summary; confusion matrix; feature-engineering steps; baseline vs engineered table | `model_metrics.json` |
 
-Changes made to the app with the new training script:
+Behaviour worth knowing:
 
-- The threshold slider now defaults to the trained threshold instead of a fixed 0.50.
-- Input cleaning now matches `train_model.py`: negative PM2.5 and negative wind are treated as missing.
-- Labels were updated: the model is "selected on average precision" and validated with
-  "time-ordered folds", and the PyCaret wording was removed.
-- `requirements.txt` no longer needs PyCaret or category-encoders.
+- **Default inputs** are the latest observed day for South (15 Nov 2025), including its month.
+  They are edited on the *Risk forecast* page and shared by every other page.
+- **Decision threshold** defaults to the trained value (0.51). Changing it on the forecast page
+  updates every page.
+- **Explanations are exact.** For logistic regression, contribution = coefficient × (feature
+  value − training mean) in the transformed space. The contributions add up exactly to the
+  forecast's log-odds.
+- **Months outside the training data** (December) trigger a warning on the forecast and
+  explanation pages, because the month effect is extrapolated there.
+- **Batch cleaning matches training:** region labels are tidied; PM2.5 ≥ 600 or < 0, humidity
+  outside 0–100 % and negative wind become missing. Unknown regions get a warning.
+- **Deep links:** `?page=overview|predict|explain|scenario|history|alerts|model` opens a page directly.
+- The app is a decision-support demo, **not** an official air-quality warning service.
 
 ---
 
@@ -385,7 +400,7 @@ python App/train_model.py
 python App/train_model.py --skip-loocv          # faster
 python App/train_model.py --help                # all options (--data, --output, --jobs, ...)
 
-# Run the app
+# Run the app (from the repository root so the .streamlit theme is picked up)
 streamlit run App/app.py
 ```
 
@@ -435,3 +450,5 @@ To rerun the Phase 1 exploration, open `Scripts/air_quality_pycaret.ipynb`. It n
 | Dependencies | Removed PyCaret and category-encoders from `App/requirements.txt` |
 | Artefacts | Regenerated `air_quality_high_risk_model.pkl`, `model_metrics.json`, `holdout_predictions.csv` |
 | Documentation | Added this `PROJECT_DOCUMENTATION.md`; updated `App/README_local.md` |
+| AirSense AI interface | Rebuilt `app.py` to the AirSense AI design: 7 pages, `style.css`, `.streamlit/config.toml`. Prototype placeholders were replaced with real model output, exact explanations, real history charts and real validation results |
+| Dependency fix | Pinned `pyarrow==19.0.1`: pyarrow ≥ 22 needs NumPy 2, which broke Streamlit charts and tables with the pinned NumPy 1.26 / pandas 2.1. Raised `streamlit>=1.50` |

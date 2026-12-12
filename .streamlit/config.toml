@@ -1,0 +1,17 @@
+# AirSense AI theme (read when running `streamlit run App/app.py` from the repository root)
+[theme]
+base = "light"
+primaryColor = "#087e80"
+backgroundColor = "#f3f7f8"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#18333e"
+borderColor = "#ccdce0"
+showWidgetBorder = true
+baseRadius = "0.5rem"
+font = "'Segoe UI', system-ui, -apple-system, sans-serif"
+
+[theme.sidebar]
+backgroundColor = "#102e3b"
+secondaryBackgroundColor = "#22515c"
+textColor = "#c8dadd"
+borderColor = "#31525d"

@@ -24,12 +24,12 @@
 [data-testid="stSidebar"] [role="radiogroup"] label {
   width: 100%; padding: 10px 10px; margin: 0; border-radius: 8px; cursor: pointer;
 }
-[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child { display: none; }  /* hide radio dot */
+[data-testid="stSidebar"] [data-testid="stRadioOption"] > div > div:first-child { display: none; }  /* hide radio dot */
 [data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #22515c; }
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] {
   background: #22515c; box-shadow: inset 3px 0 #60d6c1;
 }
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p { color: #fff; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] p { color: #fff; }
 [data-testid="stSidebar"] [role="radiogroup"] p { font-size: 15px; }
 
 /* ---------- typography ---------- */
@@ -80,6 +80,7 @@
 .st-key-hero p { color: #c4e0e2; max-width: 560px; }
 .st-key-hero [data-testid="stBaseButton-primary"] { background: #d2f1e6; color: #174e50; border: 0; }
 .st-key-hero [data-testid="stBaseButton-primary"]:hover { background: #bfe9da; color: #174e50; }
+.st-key-hero [data-testid="stBaseButton-primary"] p { color: #174e50; font-weight: 650; }
 .heroart { width: 180px; max-width: 100%; opacity: .85; display: block; margin-left: auto; }
 
 /* ---------- gauge ---------- */
