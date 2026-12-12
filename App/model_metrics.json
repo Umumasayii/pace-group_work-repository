@@ -1,0 +1,16 @@
+{
+  "model": "Logistic Regression",
+  "cv_auc_mean": 0.885,
+  "cv_auc_std": 0.0375,
+  "holdout_auc": 0.8881,
+  "holdout_accuracy": 0.8333,
+  "holdout_recall": 0.6774,
+  "holdout_f1": 0.7241,
+  "n_rows": 957,
+  "positive_rate": 0.3229,
+  "regions": [
+    "East",
+    "North",
+    "South"
+  ]
+}
