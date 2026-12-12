@@ -1,20 +1,16 @@
 """Checks on the saved model artefact. Skipped if the ML dependencies are not installed."""
 import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from air_quality.config import METRICS_PATH, MODEL_PATH
+from air_quality.config import RAW_DATA_PATH as RAW_DATA
 from air_quality.preprocessing import clean_features, clean_training_data
 
 joblib = pytest.importorskip("joblib")
 pytest.importorskip("pycaret")
-
-ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = ROOT / "models" / "air_quality_high_risk_model.pkl"
-METRICS_PATH = ROOT / "models" / "model_metrics.json"
-RAW_DATA = ROOT / "data" / "raw" / "air_quality_demo.csv"
 
 
 @pytest.fixture(scope="module")

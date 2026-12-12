@@ -1,9 +1,9 @@
 """
-Data cleaning shared by training (scripts/train_model.py) and the app (app/app.py).
+Data cleaning shared by training (air_quality.train) and the app (air_quality.app).
 
 Keeping it in one place guarantees that data is cleaned the same way when the
 model is trained and when it makes predictions. The reasoning behind each rule
-is documented in notebooks/air_quality_pycaret.ipynb.
+is documented in src/notebooks/air_quality_pycaret.ipynb.
 """
 import numpy as np
 import pandas as pd

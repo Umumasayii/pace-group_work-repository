@@ -1,15 +1,12 @@
 import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from air_quality.config import METRICS_PATH as METRICS
+from air_quality.config import RAW_DATA_PATH as RAW_DATA
 from air_quality.preprocessing import FEATURES, TARGET, clean_features, clean_training_data
-
-ROOT = Path(__file__).resolve().parent.parent
-RAW_DATA = ROOT / "data" / "raw" / "air_quality_demo.csv"
-METRICS = ROOT / "models" / "model_metrics.json"
 
 
 def row(**overrides):

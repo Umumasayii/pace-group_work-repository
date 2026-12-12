@@ -1,13 +1,13 @@
 """Smoke test: the Streamlit app starts and makes a prediction. Skipped without streamlit/pycaret."""
-from pathlib import Path
-
 import pytest
 
 pytest.importorskip("streamlit")
 pytest.importorskip("pycaret")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-APP = Path(__file__).resolve().parent.parent / "app" / "app.py"
+from importlib.util import find_spec  # noqa: E402
+
+APP = find_spec("air_quality.app").origin   # locate the file without running it
 
 
 def test_app_starts_and_predicts():
