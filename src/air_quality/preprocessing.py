@@ -55,7 +55,8 @@ def clean_training_data(raw: pd.DataFrame) -> pd.DataFrame:
     Dates must be valid YYYY-MM-DD; a bad date raises instead of being dropped silently.
     """
     df = raw.drop_duplicates().reset_index(drop=True)
-    df["month"] = pd.to_datetime(df["day"], format="%Y-%m-%d").dt.month
+    day = df["day"] if pd.api.types.is_datetime64_any_dtype(df["day"]) else pd.to_datetime(df["day"], format="%Y-%m-%d")
+    df["month"] = day.dt.month
     out = clean_features(df)
     out[TARGET] = df[TARGET].astype(int)
     return out

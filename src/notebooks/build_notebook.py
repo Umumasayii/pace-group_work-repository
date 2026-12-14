@@ -14,7 +14,7 @@ cells = [
 ("code", """import pandas as pd
 import numpy as np
 
-DATA = "../data/raw/air_quality_demo.csv"
+DATA = "../data/raw/kigali_districts_air_quality_2018_2026.csv"
 raw = pd.read_csv(DATA)
 print(raw.shape)
 raw.head()"""),

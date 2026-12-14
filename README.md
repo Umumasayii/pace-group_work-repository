@@ -33,29 +33,35 @@
 Poor air quality is a health risk, especially for children, older people and anyone with
 asthma or heart conditions. A day's warning gives people time to limit outdoor activity.
 
-This project trains a classifier on daily readings from three regions. Given **today's** conditions,
+This project trains a classifier on daily satellite and weather data for the three districts of
+**Kigali, Rwanda**. Given **today's** conditions,
 it predicts the probability that **tomorrow** will be a high-risk air-quality day.
 
 | | |
 |---|---|
 | **Task** | Binary classification: `high_risk_next_day` (0 / 1) |
-| **Inputs** | PM2.5 (µg/m³), temperature (°C), humidity (%), wind speed (km/h), region, month |
-| **Data** | 969 daily records, 1 Jan – 15 Nov 2025, regions North / South / East |
-| **Model** | Logistic Regression, one of three linear models tied for the best AUC in PyCaret's comparison |
+| **Inputs** | PM2.5 (µg/m³), temperature (°C), humidity (%), wind speed (km/h), district, month |
+| **Data** | 9,645 daily records, 2018-01-01 – 2026-10-31, districts Gasabo / Kicukiro / Nyarugenge (Google Earth Engine: NASA MERRA-2 PM2.5, ERA5-Land weather) |
+| **Model** | Logistic Regression, best walk-forward CV AUC of 15 models compared with PyCaret |
 | **Interface** | Streamlit web app with single and batch (CSV) prediction |
 
 ## Results
 
 | Metric | Score | What it means |
 |--------|------:|---------------|
-| ROC AUC (5-fold CV) | **0.885 ± 0.038** | Ranks risky days above safe days 88 % of the time |
-| ROC AUC (hold-out) | **0.888** | Same on 20 % of data never used in training |
-| Accuracy (hold-out) | 83.3 % | About 5 in 6 days classified correctly |
-| Recall (hold-out) | 67.7 % | Catches about 2 in 3 truly high-risk days |
-| F1 (hold-out) | 0.724 | Balance of precision and recall |
+Trained on **2018–2024**, tested on **2025–2026** (later days the model never saw).
 
-About **32 %** of days in the data are high-risk. The strongest signal is today's PM2.5:
-it averages **78 µg/m³** before high-risk days and **54 µg/m³** before normal days.
+| Metric | Score | What it means |
+|--------|------:|---------------|
+| ROC AUC (walk-forward CV, 2018–2024) | **0.927 ± 0.008** | Ranks risky days above safe days 93 % of the time |
+| ROC AUC (test, 2025–2026) | **0.926** | Same on the later, unseen years |
+| Accuracy (test) | 85.2 % | About 6 in 7 days classified correctly |
+| Recall (test) | 79.0 % | Catches about 4 in 5 truly high-risk days |
+| F1 (test) | 0.806 | Balance of precision and recall |
+
+A day is high-risk when the **next** day's PM2.5 is at least **15 µg/m³** (WHO 24-hour guideline);
+**41.5 %** of days are high-risk. The strongest signal is today's PM2.5: it averages **25.0 µg/m³**
+before high-risk days and **10.4 µg/m³** before normal days.
 
 Full metrics: [`src/models/model_metrics.json`](src/models/model_metrics.json).
 
@@ -91,7 +97,7 @@ Then open <http://localhost:8501>.
 
 AirSense AI is a single page built around one action:
 
-1. Enter today's **PM2.5**, **temperature**, **humidity** and **wind speed**, and choose the **region** and **month**.
+1. Enter today's **PM2.5**, **temperature**, **humidity** and **wind speed**, and choose the **district** and **month**.
 2. Select **Predict Air Quality**. The result card shows the model's probability that tomorrow is a
    high-risk air-quality day, the class (**HIGH RISK** / **LOW RISK**, at the model's 50 % threshold),
    a short explanation and one precaution.
@@ -111,8 +117,8 @@ Batch CSV columns (`month` can be given instead of `day`):
 
 ```csv
 day,pm25_today,temperature_c,humidity_pct,wind_kmh,region
-2025-07-11,103.4,19.9,45.4,11.2,South
-2025-03-28,42.4,32.0,37.8,10.9,North
+2026-07-11,14.5,20.4,71.0,1.7,Gasabo
+2026-08-02,32.0,21.3,60.0,0.9,Nyarugenge
 ```
 
 Uploaded files go through the same cleaning as the training data, and missing values are filled automatically.
@@ -121,7 +127,7 @@ Uploaded files go through the same cleaning as the training data, and missing va
 
 ```mermaid
 flowchart LR
-    A[Raw CSV<br/>969 rows] --> B[Cleaning<br/>preprocessing.py]
+    A[Kigali CSV<br/>9,645 rows] --> B[Cleaning<br/>preprocessing.py]
     B --> C[PyCaret pipeline<br/>impute → one-hot → scale]
     C --> D[Logistic Regression]
     D --> E[(model .pkl)]
@@ -131,34 +137,34 @@ flowchart LR
 **1. Data cleaning** ([`src/air_quality/preprocessing.py`](src/air_quality/preprocessing.py)).
 The same code is used for training and in the app, so both always clean data the same way.
 
-| Issue found | Rows | Fix |
-|-------------|-----:|-----|
-| Exact duplicate rows | 12 | Dropped |
-| Inconsistent region labels (`' north '`, `'south'`) | 16 | Trimmed and title-cased |
-| PM2.5 = 600 (placeholder code, ~5× the real maximum) | 4 | Treated as missing |
-| Humidity = 145 % (physically impossible) | 4 | Treated as missing |
-| Missing PM2.5 / humidity / wind readings | 8 / 11 / 20 | Median imputation inside the pipeline |
-| Date stored as text | – | Parsed; `month` extracted as a feature |
+The Kigali dataset has no missing values or duplicates. The cleaning rules still guard the app and
+batch uploads: duplicates are dropped, district labels are tidied, impossible values (PM2.5 ≥ 600,
+humidity outside 0–100 %) become missing and are filled with the training median, and `month` is
+taken from the date (`YYYY-MM-DD`, or `M/D/YYYY` as spreadsheets save it).
 
-**2. Model selection** ([`src/notebooks/air_quality_pycaret.ipynb`](src/notebooks/air_quality_pycaret.ipynb)).
-PyCaret compared a range of classifiers with stratified 10-fold cross-validation and ranked them by
-**AUC**. AUC doesn't depend on the decision threshold, which matters because the classes are imbalanced.
-Three linear models came out on top, effectively tied, ahead of the tree-based ensembles:
+**Split** ([`src/air_quality/data.py`](src/air_quality/data.py)). Chronological, never random:
+train on 2018-01-01 – 2024-12-30, test on 2025-01-01 – 2026-10-31. 2024-12-31 is dropped because its
+label is the first test day's PM2.5. Cross-validation is walk-forward (5 folds, each trained on
+earlier days only).
 
-| Model | CV AUC |
-|-------|-------:|
-| Ridge Classifier | 0.8867 |
-| Linear Discriminant Analysis | 0.8867 |
-| **Logistic Regression** ✔ | 0.8866 |
-| Gradient Boosting | 0.8628 |
-| Random Forest | 0.8603 |
+**2. Model selection** ([`src/air_quality/compare.py`](src/air_quality/compare.py)).
+PyCaret compared 15 classifiers with walk-forward cross-validation and ranked them by **AUC**, which
+doesn't depend on the decision threshold. Top five:
 
-Logistic Regression was chosen because it outputs probabilities (Ridge does not), which the app's
-adjustable threshold relies on, and because it's easy to interpret.
+| Model | CV AUC (2018–2024) | Test AUC (2025–2026) |
+|-------|-------:|-------:|
+| **Logistic Regression** ✔ | **0.927** | **0.926** |
+| Gradient Boosting | 0.919 | 0.926 |
+| MLP | 0.916 | 0.923 |
+| Ridge Classifier | 0.916 | 0.921 |
+| AdaBoost | 0.916 | 0.923 |
+
+Logistic Regression has the best CV AUC, outputs probabilities (which the app shows) and is easy to
+interpret. More complex models did not do better.
 
 **3. Training** ([`src/air_quality/train.py`](src/air_quality/train.py)).
-The model is scored with 5-fold CV on 80 % of the data and on a 20 % hold-out set. It is then refit
-on all 957 cleaned rows and saved to `src/models/`.
+The model is scored with walk-forward CV on 2018–2024 and on the 2025–2026 test years. It is then
+refit on all 9,645 rows and saved to `src/models/`.
 
 ## Deployment
 
@@ -234,13 +240,11 @@ To read data and models from a different folder, for example in a deployment, se
 
 ## Limitations and next steps
 
-- **Random train/test split on time-ordered data.** Days are shuffled before splitting, so the model
-  is partly evaluated on days that come *before* days it trained on. A time-based split
-  (train on earlier months, test on later ones) would give a more honest estimate.
-- **Recall of 68 %.** About one in three high-risk days is missed at the default threshold.
-- **Only today's readings.** Features such as yesterday's PM2.5 or the 3-day trend would likely
-  improve the forecast.
-- **Small demo dataset.** 957 cleaned rows from three regions over less than a year.
+- **Coarse satellite data.** MERRA-2 PM2.5 pixels are ~55–69 km wide and ERA5-Land ~11 km, so the
+  three districts have very similar values; these are reanalysis estimates, not ground stations.
+- **Recall of 79 %.** About one in five high-risk days is missed at the default threshold.
+- **Only today's readings.** Features such as yesterday's PM2.5 or the 3-day trend (computed per
+  district, allowing for the September 2025 gaps) would likely improve the forecast.
 
 ## Contributing
 

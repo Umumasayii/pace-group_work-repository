@@ -1,16 +1,32 @@
 {
   "model": "Logistic Regression",
-  "cv_auc_mean": 0.885,
-  "cv_auc_std": 0.0375,
-  "holdout_auc": 0.8881,
-  "holdout_accuracy": 0.8333,
-  "holdout_recall": 0.6774,
-  "holdout_f1": 0.7241,
-  "n_rows": 957,
-  "positive_rate": 0.3229,
+  "dataset": "Kigali districts air quality 2018-2026 (Google Earth Engine)",
+  "split": "chronological",
+  "train_period": [
+    "2018-01-01",
+    "2024-12-30"
+  ],
+  "test_period": [
+    "2025-01-01",
+    "2026-10-31"
+  ],
+  "train_rows": 7668,
+  "test_rows": 1974,
+  "cv_folds": "walk-forward, 5 folds",
+  "cv_auc_mean": 0.9271,
+  "cv_auc_std": 0.0081,
+  "holdout_auc": 0.9264,
+  "holdout_accuracy": 0.8516,
+  "holdout_recall": 0.7899,
+  "holdout_precision": 0.823,
+  "holdout_f1": 0.8061,
+  "holdout_average_precision": 0.8938,
+  "n_rows": 9645,
+  "positive_rate": 0.4149,
+  "threshold": 0.5,
   "regions": [
-    "East",
-    "North",
-    "South"
+    "Gasabo",
+    "Kicukiro",
+    "Nyarugenge"
   ]
 }

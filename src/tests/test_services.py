@@ -9,9 +9,9 @@ pytest.importorskip("pycaret")
 from air_quality.evaluate import GAP_DAYS, chronological_split, load_dataset, walk_forward_folds  # noqa: E402
 from air_quality.services import prediction as svc  # noqa: E402
 
-REGIONS = ["East", "North", "South"]
+REGIONS = ["Gasabo", "Kicukiro", "Nyarugenge"]
 DAY = {"pm25_today": 62.0, "temperature_c": 24.0, "humidity_pct": 55.0, "wind_kmh": 10.0,
-       "region": "East", "month": 7}
+       "region": "Gasabo", "month": 7}
 
 
 @pytest.fixture(scope="module")
@@ -53,9 +53,9 @@ def test_contributions_reproduce_the_log_odds(model):
 
 def test_batch_cleans_and_scores(model):
     raw = pd.DataFrame([{"day": "2025-07-11", "pm25_today": 103.4, "temperature_c": 19.9, "humidity_pct": 45.4,
-                         "wind_kmh": 11.2, "region": " south "},
+                         "wind_kmh": 11.2, "region": " gasabo "},
                         {"day": "2025-03-28", "pm25_today": 600, "temperature_c": 32.0, "humidity_pct": 145,
-                         "wind_kmh": 10.9, "region": "North"}])
+                         "wind_kmh": 10.9, "region": "Kicukiro"}])
     out = svc.predict_batch(model, raw, 0.5)
     assert out["high_risk_probability"].between(0, 1).all()
     assert set(out["prediction"]) <= {"High risk", "Not high risk"}
@@ -81,6 +81,18 @@ def test_chronological_split_has_gap_and_no_overlap(data):
     train, test = chronological_split(data)
     assert train["day"].max() < test["day"].min()
     assert (test["day"].min() - train["day"].max()).days > GAP_DAYS   # the gap day is dropped
+
+
+def test_split_trains_on_2018_2024_and_tests_on_2025_onwards(data):
+    train, test = chronological_split(data)
+    assert train["day"].min().year == 2018 and train["day"].max() < pd.Timestamp("2024-12-31")
+    assert test["day"].min() == pd.Timestamp("2025-01-01")
+    assert set(train["region"]) == set(test["region"]) == set(REGIONS)
+
+
+def test_dates_in_month_day_year_form_are_accepted():
+    from air_quality.data import parse_days
+    assert parse_days(pd.Series(["1/31/2018"])).iloc[0] == pd.Timestamp("2018-01-31")
 
 
 def test_walk_forward_folds_never_train_on_the_future(data):

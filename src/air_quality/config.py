@@ -19,7 +19,7 @@ from pathlib import Path
 SRC_DIR = Path(os.environ.get("AIR_QUALITY_HOME", Path(__file__).resolve().parents[1]))
 
 DATA_DIR = SRC_DIR / "data"
-RAW_DATA_PATH = DATA_DIR / "raw" / "air_quality_demo.csv"
+RAW_DATA_PATH = DATA_DIR / "raw" / "kigali_districts_air_quality_2018_2026.csv"  # Kigali, Google Earth Engine
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 
 MODELS_DIR = SRC_DIR / "models"

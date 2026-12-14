@@ -6,9 +6,9 @@ It does NOT replace the deployed model (src/models/air_quality_high_risk_model.p
 
 Methodology
 -----------
-* Chronological 80:20 hold-out by date. A one-day gap is removed between training
-  and test: the target of day d is the risk on day d+1, so the last training day's
-  label would otherwise come from the test period (target leakage).
+* Chronological hold-out: train on 2018-2024, test on 2025-2026 (air_quality.data). A
+  one-day gap is removed between training and test: the target of day d is the risk on
+  day d+1, so the last training day's label would otherwise come from the test period.
 * Walk-forward (expanding-window) cross-validation on the training period is the
   primary validation; it is also used for hyperparameter search. Every fold keeps
   the same one-day gap, so no future observation enters a training fold.
@@ -48,44 +48,22 @@ from sklearn.model_selection import GridSearchCV, LeaveOneOut, cross_val_predict
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, PolynomialFeatures, StandardScaler
 
-from air_quality.config import EVALUATION_PATH, RAW_DATA_PATH
-from air_quality.preprocessing import TARGET, clean_features
+from air_quality.config import EVALUATION_PATH
+from air_quality.data import GAP_DAYS, N_FOLDS, load_labelled, split_by_date, walk_forward_folds
+from air_quality.preprocessing import TARGET
 
 WEATHER = ["pm25_today", "temperature_c", "humidity_pct", "wind_kmh"]
 THRESHOLD = 0.5
-TEST_FRACTION = 0.2
-GAP_DAYS = 1
-N_FOLDS = 5
 SEED = 42
 
 
 # --------------------------------------------------------------------------- data
-def load_dataset() -> pd.DataFrame:
-    raw = pd.read_csv(RAW_DATA_PATH).drop_duplicates().reset_index(drop=True)
-    df = clean_features(raw)
-    df["day"] = pd.to_datetime(raw["day"], format="%Y-%m-%d")
-    df[TARGET] = raw[TARGET].astype(int)
-    return df.sort_values(["day", "region"], kind="stable").reset_index(drop=True)
+def load_dataset():
+    return load_labelled()
 
 
-def chronological_split(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Last ~20 % of dates -> test; drop GAP_DAYS of training dates before the test start."""
-    dates = np.sort(df["day"].unique())
-    test_start = dates[int(len(dates) * (1 - TEST_FRACTION))]
-    train_end = test_start - np.timedelta64(GAP_DAYS, "D")
-    return df[df["day"] < train_end].reset_index(drop=True), df[df["day"] >= test_start].reset_index(drop=True)
-
-
-def walk_forward_folds(days: pd.Series, n_folds: int = N_FOLDS):
-    """Expanding-window folds over unique dates: train on earlier blocks, validate on the next one."""
-    dates = np.sort(days.unique())
-    blocks = np.array_split(dates, n_folds + 1)
-    for k in range(1, n_folds + 1):
-        val_dates = blocks[k]
-        train_end = val_dates[0] - np.timedelta64(GAP_DAYS, "D")
-        train_idx = np.flatnonzero((days < train_end).to_numpy())
-        val_idx = np.flatnonzero(days.isin(val_dates).to_numpy())
-        yield train_idx, val_idx
+def chronological_split(df):
+    return split_by_date(df)
 
 
 # --------------------------------------------------------------------------- models

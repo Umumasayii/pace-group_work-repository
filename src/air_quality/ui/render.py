@@ -122,7 +122,7 @@ def result(probability: float, threshold: float, is_high_risk: bool, region: str
         advice = ("A high-risk day is not expected. Official air quality advisories remain the "
                   "reference for health decisions.")
     explanation = (f"The model estimates a {pct}% chance that tomorrow will be a high-risk air-quality day "
-                   f"in the {region} region. This is the likelihood of a high-risk event, not a measure of "
+                   f"in {region} district, Kigali. This is the likelihood of a high-risk event, not a measure of "
                    f"how polluted the air will be.")
     return render(
         "result", level=level, label=label, pct=pct, dash=f"{max(probability * 100, 0.5):.1f}",
@@ -172,7 +172,7 @@ def leaderboard_table(rows: list[dict], winner_id: str) -> str:
         row_cls = ' class="as-winner"' if is_winner else ""
         body += f"<tr{row_cls}><td>{name}</td>{cells}</tr>"
     return ('<div class="as-table-wrap"><table class="as-table as-leaderboard">'
-            '<thead><tr class="as-group"><th></th><th>5-fold CV</th><th colspan="8">Hold-out test set</th><th></th></tr>'
+            '<thead><tr class="as-group"><th></th><th>Walk-forward CV</th><th colspan="8">Test years</th><th></th></tr>'
             f'<tr><th>Model</th>{head}</tr></thead><tbody>{body}</tbody></table></div>')
 
 

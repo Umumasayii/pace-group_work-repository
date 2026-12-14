@@ -1,14 +1,18 @@
 # AirSense AI – Streamlit App
 
 Predicts whether **tomorrow will be a high-risk air-quality day** (`high_risk_next_day`)
-from today's PM2.5, temperature, humidity, wind speed, region and month.
+from today's PM2.5, temperature, humidity, wind speed, district and month, for the three districts of
+Kigali (Gasabo, Kicukiro, Nyarugenge). Data: `src/data/raw/kigali_districts_air_quality_2018_2026.csv`
+(Google Earth Engine, 2018–2026); see `src/data/README.md`.
 
 ## Model
-* **Logistic Regression**: tied with Ridge and LDA for the best AUC in PyCaret's `compare_models` (≈0.887); chosen because it gives probabilities.
+* **Logistic Regression**: best walk-forward CV AUC of the 15 models in PyCaret's `compare_models` (0.927); gives probabilities.
 * PyCaret pipeline: median imputation → one-hot `region` → standard scaling → Logistic Regression.
-* Scores (see `src/models/model_metrics.json`): 5-fold CV AUC **0.885 ± 0.038**, hold-out AUC **0.888**,
-  hold-out accuracy 83.3 %, recall 67.7 %.
-* Final model is refit on 100 % of the cleaned data (957 rows).
+* Split (`src/air_quality/data.py`): chronological, train 2018-01-01 – 2024-12-30, test 2025-01-01 – 2026-10-31,
+  walk-forward 5-fold CV on the training years.
+* Scores (see `src/models/model_metrics.json`): walk-forward CV AUC **0.927 ± 0.008**, test AUC **0.926**,
+  test accuracy 85.2 %, recall 79.0 %, F1 0.806.
+* Final model is refit on all 9,645 rows.
 
 ## Files
 | File | Purpose |
@@ -59,7 +63,7 @@ every value inserted into a template is HTML-escaped.
 
 ## Evaluation
 `python -m air_quality.evaluate` (≈1 min) writes `src/models/evaluation.json`:
-* chronological 80:20 hold-out by date with a one-day gap (the target is the next day, so the last training day is dropped),
+* the same chronological split as training (train 2018–2024, test 2025–2026) with a one-day gap (the target is the next day, so the last training day is dropped),
 * walk-forward (expanding-window) CV with 5 folds on the training period – also used to tune the engineered model,
 * LOOCV on the training period (supplementary; ignores time order),
 * baseline (deployed architecture) vs. engineered model (squares + pairwise interactions, cyclical month, tuned C).
@@ -67,10 +71,10 @@ every value inserted into a template is HTML-escaped.
 It does not change the deployed model. Metrics that were never computed show as *Not evaluated yet*.
 
 ## Model comparison
-`python -m air_quality.compare` (≈1 min) runs PyCaret `compare_models()` on 15 classifiers (Logistic Regression,
+`python -m air_quality.compare` (several minutes) runs PyCaret `compare_models()` on 15 classifiers (Logistic Regression,
 Ridge, LDA, QDA, Naive Bayes, KNN, Decision Tree, Random Forest, Extra Trees, AdaBoost, Gradient Boosting, linear SVM,
 RBF SVM, MLP and a dummy baseline) with exactly the same cleaning, split and pipeline as `air_quality.train`, and
-writes `src/models/model_comparison.json`. For each model it stores the 5-fold CV scores and the hold-out test scores;
+writes `src/models/model_comparison.json`. For each model it stores the walk-forward CV scores and the 2025–2026 test scores;
 test AUC and average precision come from each model's scores (decision function for Ridge and linear SVM).
 Models are ranked on CV AUC; Logistic Regression is first and is the deployed model, and its row reproduces
 `model_metrics.json`. The app shows the result in a pop-up from the **See model comparison** button at the top of the page, and under

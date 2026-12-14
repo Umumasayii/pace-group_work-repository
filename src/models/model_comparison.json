@@ -1,352 +1,360 @@
 {
-  "generated": "2026-12-12",
-  "method": "PyCaret compare_models(): stratified 80/20 split, 5-fold stratified CV on the 80 %, hold-out scores on the 20 %; cut-off 0.5",
+  "generated": "2026-12-14",
+  "method": "PyCaret compare_models(): chronological split (train 2018-2024, test 2025-2026), walk-forward 5-fold CV on the training years; cut-off 0.5",
+  "train_period": [
+    "2018-01-01",
+    "2024-12-30"
+  ],
+  "test_period": [
+    "2025-01-01",
+    "2026-10-31"
+  ],
   "sort": "cv.auc",
   "winner": "lr",
-  "train_rows": 765,
-  "test_rows": 192,
+  "train_rows": 7668,
+  "test_rows": 1974,
   "models": [
     {
       "id": "lr",
       "name": "Logistic Regression",
       "cv": {
-        "accuracy": 0.8118,
-        "auc": 0.885,
-        "recall": 0.6602,
-        "precision": 0.7349,
-        "f1": 0.6926,
-        "kappa": 0.5581,
-        "mcc": 0.5618
+        "accuracy": 0.8463,
+        "auc": 0.9271,
+        "recall": 0.7838,
+        "precision": 0.8344,
+        "f1": 0.8072,
+        "kappa": 0.6765,
+        "mcc": 0.6787
       },
       "test": {
-        "accuracy": 0.8333,
-        "recall": 0.6774,
-        "precision": 0.7778,
-        "f1": 0.7241,
-        "kappa": 0.6055,
-        "mcc": 0.6085,
-        "auc": 0.8881,
-        "average_precision": 0.8321
+        "accuracy": 0.8516,
+        "recall": 0.7899,
+        "precision": 0.823,
+        "f1": 0.8061,
+        "kappa": 0.6859,
+        "mcc": 0.6863,
+        "auc": 0.9264,
+        "average_precision": 0.8938
       },
-      "train_seconds": 7.544
-    },
-    {
-      "id": "ridge",
-      "name": "Ridge Classifier",
-      "cv": {
-        "accuracy": 0.8078,
-        "auc": 0.8843,
-        "recall": 0.6358,
-        "precision": 0.7404,
-        "f1": 0.6798,
-        "kappa": 0.5443,
-        "mcc": 0.5506
-      },
-      "test": {
-        "accuracy": 0.8333,
-        "recall": 0.6613,
-        "precision": 0.7885,
-        "f1": 0.7193,
-        "kappa": 0.6021,
-        "mcc": 0.6068,
-        "auc": 0.8883,
-        "average_precision": 0.8296
-      },
-      "train_seconds": 3.572
-    },
-    {
-      "id": "lda",
-      "name": "Linear Discriminant Analysis",
-      "cv": {
-        "accuracy": 0.8105,
-        "auc": 0.8842,
-        "recall": 0.656,
-        "precision": 0.7355,
-        "f1": 0.6894,
-        "kappa": 0.5543,
-        "mcc": 0.5592
-      },
-      "test": {
-        "accuracy": 0.8281,
-        "recall": 0.6613,
-        "precision": 0.7736,
-        "f1": 0.713,
-        "kappa": 0.5914,
-        "mcc": 0.5951,
-        "auc": 0.8882,
-        "average_precision": 0.8295
-      },
-      "train_seconds": 2.196
-    },
-    {
-      "id": "mlp",
-      "name": "MLP Classifier",
-      "cv": {
-        "accuracy": 0.8105,
-        "auc": 0.87,
-        "recall": 0.6643,
-        "precision": 0.7284,
-        "f1": 0.6914,
-        "kappa": 0.5558,
-        "mcc": 0.5595
-      },
-      "test": {
-        "accuracy": 0.776,
-        "recall": 0.6129,
-        "precision": 0.6667,
-        "f1": 0.6387,
-        "kappa": 0.4768,
-        "mcc": 0.4777,
-        "auc": 0.8738,
-        "average_precision": 0.806
-      },
-      "train_seconds": 0.93
-    },
-    {
-      "id": "rbfsvm",
-      "name": "SVM - Radial Kernel",
-      "cv": {
-        "accuracy": 0.8092,
-        "auc": 0.8634,
-        "recall": 0.6278,
-        "precision": 0.7498,
-        "f1": 0.6764,
-        "kappa": 0.5438,
-        "mcc": 0.5529
-      },
-      "test": {
-        "accuracy": 0.8229,
-        "recall": 0.629,
-        "precision": 0.78,
-        "f1": 0.6964,
-        "kappa": 0.5734,
-        "mcc": 0.5801,
-        "auc": 0.8653,
-        "average_precision": 0.8068
-      },
-      "train_seconds": 0.182
+      "train_seconds": 6.72
     },
     {
       "id": "gbc",
       "name": "Gradient Boosting Classifier",
       "cv": {
-        "accuracy": 0.8013,
-        "auc": 0.8564,
-        "recall": 0.624,
-        "precision": 0.7249,
-        "f1": 0.6679,
-        "kappa": 0.528,
-        "mcc": 0.5329
+        "accuracy": 0.8437,
+        "auc": 0.9192,
+        "recall": 0.8063,
+        "precision": 0.8164,
+        "f1": 0.8095,
+        "kappa": 0.6741,
+        "mcc": 0.676
       },
       "test": {
-        "accuracy": 0.8073,
-        "recall": 0.6774,
-        "precision": 0.7119,
-        "f1": 0.6942,
-        "kappa": 0.5537,
-        "mcc": 0.554,
-        "auc": 0.8712,
-        "average_precision": 0.8011
+        "accuracy": 0.8571,
+        "recall": 0.8366,
+        "precision": 0.8052,
+        "f1": 0.8206,
+        "kappa": 0.702,
+        "mcc": 0.7023,
+        "auc": 0.9255,
+        "average_precision": 0.8916
       },
-      "train_seconds": 0.302
+      "train_seconds": 0.358
     },
     {
-      "id": "nb",
-      "name": "Naive Bayes",
+      "id": "mlp",
+      "name": "MLP Classifier",
       "cv": {
-        "accuracy": 0.7882,
-        "auc": 0.8533,
-        "recall": 0.6885,
-        "precision": 0.6667,
-        "f1": 0.6757,
-        "kappa": 0.5189,
-        "mcc": 0.5205
+        "accuracy": 0.8383,
+        "auc": 0.9164,
+        "recall": 0.8163,
+        "precision": 0.7988,
+        "f1": 0.806,
+        "kappa": 0.6642,
+        "mcc": 0.6657
       },
       "test": {
-        "accuracy": 0.8073,
-        "recall": 0.7258,
-        "precision": 0.6923,
-        "f1": 0.7087,
-        "kappa": 0.5648,
-        "mcc": 0.5652,
-        "auc": 0.8795,
-        "average_precision": 0.8266
+        "accuracy": 0.8455,
+        "recall": 0.7951,
+        "precision": 0.8066,
+        "f1": 0.8008,
+        "kappa": 0.6746,
+        "mcc": 0.6747,
+        "auc": 0.923,
+        "average_precision": 0.8882
       },
-      "train_seconds": 0.09
+      "train_seconds": 2.546
     },
     {
-      "id": "rf",
-      "name": "Random Forest Classifier",
+      "id": "ridge",
+      "name": "Ridge Classifier",
       "cv": {
-        "accuracy": 0.8013,
-        "auc": 0.8509,
-        "recall": 0.624,
-        "precision": 0.7281,
-        "f1": 0.6673,
-        "kappa": 0.5279,
-        "mcc": 0.5342
+        "accuracy": 0.8183,
+        "auc": 0.916,
+        "recall": 0.6662,
+        "precision": 0.8683,
+        "f1": 0.7504,
+        "kappa": 0.6092,
+        "mcc": 0.6266
       },
       "test": {
-        "accuracy": 0.8021,
-        "recall": 0.629,
-        "precision": 0.7222,
-        "f1": 0.6724,
-        "kappa": 0.5316,
-        "mcc": 0.5342,
-        "auc": 0.8681,
-        "average_precision": 0.7876
+        "accuracy": 0.8399,
+        "recall": 0.6991,
+        "precision": 0.8652,
+        "f1": 0.7733,
+        "kappa": 0.6517,
+        "mcc": 0.6606,
+        "auc": 0.9206,
+        "average_precision": 0.8899
       },
-      "train_seconds": 0.372
+      "train_seconds": 4.316
+    },
+    {
+      "id": "lda",
+      "name": "Linear Discriminant Analysis",
+      "cv": {
+        "accuracy": 0.8188,
+        "auc": 0.916,
+        "recall": 0.6672,
+        "precision": 0.8684,
+        "f1": 0.7512,
+        "kappa": 0.6102,
+        "mcc": 0.6275
+      },
+      "test": {
+        "accuracy": 0.8399,
+        "recall": 0.7004,
+        "precision": 0.864,
+        "f1": 0.7736,
+        "kappa": 0.6519,
+        "mcc": 0.6605,
+        "auc": 0.9206,
+        "average_precision": 0.8899
+      },
+      "train_seconds": 5.922
     },
     {
       "id": "ada",
       "name": "Ada Boost Classifier",
       "cv": {
-        "accuracy": 0.7817,
-        "auc": 0.8504,
-        "recall": 0.6237,
-        "precision": 0.6831,
-        "f1": 0.6486,
-        "kappa": 0.4912,
-        "mcc": 0.4949
+        "accuracy": 0.8429,
+        "auc": 0.916,
+        "recall": 0.8099,
+        "precision": 0.8113,
+        "f1": 0.8091,
+        "kappa": 0.6724,
+        "mcc": 0.674
       },
       "test": {
-        "accuracy": 0.8073,
-        "recall": 0.6774,
-        "precision": 0.7119,
-        "f1": 0.6942,
-        "kappa": 0.5537,
-        "mcc": 0.554,
-        "auc": 0.8633,
-        "average_precision": 0.7806
+        "accuracy": 0.8511,
+        "recall": 0.8197,
+        "precision": 0.803,
+        "f1": 0.8113,
+        "kappa": 0.6883,
+        "mcc": 0.6884,
+        "auc": 0.9225,
+        "average_precision": 0.8917
       },
-      "train_seconds": 0.226
+      "train_seconds": 0.144
+    },
+    {
+      "id": "rf",
+      "name": "Random Forest Classifier",
+      "cv": {
+        "accuracy": 0.8415,
+        "auc": 0.9155,
+        "recall": 0.8129,
+        "precision": 0.8075,
+        "f1": 0.8086,
+        "kappa": 0.6703,
+        "mcc": 0.6719
+      },
+      "test": {
+        "accuracy": 0.847,
+        "recall": 0.808,
+        "precision": 0.8018,
+        "f1": 0.8049,
+        "kappa": 0.6791,
+        "mcc": 0.6791,
+        "auc": 0.9181,
+        "average_precision": 0.8802
+      },
+      "train_seconds": 0.148
+    },
+    {
+      "id": "rbfsvm",
+      "name": "SVM - Radial Kernel",
+      "cv": {
+        "accuracy": 0.8366,
+        "auc": 0.9153,
+        "recall": 0.786,
+        "precision": 0.8164,
+        "f1": 0.7983,
+        "kappa": 0.6586,
+        "mcc": 0.6617
+      },
+      "test": {
+        "accuracy": 0.8521,
+        "recall": 0.7925,
+        "precision": 0.8223,
+        "f1": 0.8071,
+        "kappa": 0.6872,
+        "mcc": 0.6875,
+        "auc": 0.9233,
+        "average_precision": 0.8864
+      },
+      "train_seconds": 1.84
     },
     {
       "id": "svm",
       "name": "SVM - Linear Kernel",
       "cv": {
-        "accuracy": 0.7791,
-        "auc": 0.849,
-        "recall": 0.6319,
-        "precision": 0.6954,
-        "f1": 0.6425,
-        "kappa": 0.4865,
-        "mcc": 0.5018
+        "accuracy": 0.8293,
+        "auc": 0.9124,
+        "recall": 0.7922,
+        "precision": 0.7982,
+        "f1": 0.7924,
+        "kappa": 0.6449,
+        "mcc": 0.6479
       },
       "test": {
-        "accuracy": 0.7552,
-        "recall": 0.5323,
-        "precision": 0.6471,
-        "f1": 0.5841,
-        "kappa": 0.413,
-        "mcc": 0.4169,
-        "auc": 0.7921,
-        "average_precision": 0.6819
+        "accuracy": 0.8419,
+        "recall": 0.8158,
+        "precision": 0.7872,
+        "f1": 0.8013,
+        "kappa": 0.6701,
+        "mcc": 0.6704,
+        "auc": 0.9189,
+        "average_precision": 0.8852
       },
-      "train_seconds": 0.09
-    },
-    {
-      "id": "qda",
-      "name": "Quadratic Discriminant Analysis",
-      "cv": {
-        "accuracy": 0.7791,
-        "auc": 0.848,
-        "recall": 0.6527,
-        "precision": 0.6637,
-        "f1": 0.6513,
-        "kappa": 0.4912,
-        "mcc": 0.4971
-      },
-      "test": {
-        "accuracy": 0.7188,
-        "recall": 0.1935,
-        "precision": 0.75,
-        "f1": 0.3077,
-        "kappa": 0.202,
-        "mcc": 0.2754,
-        "auc": 0.7218,
-        "average_precision": 0.6183
-      },
-      "train_seconds": 0.12
+      "train_seconds": 0.048
     },
     {
       "id": "et",
       "name": "Extra Trees Classifier",
       "cv": {
-        "accuracy": 0.7843,
-        "auc": 0.8417,
-        "recall": 0.5709,
-        "precision": 0.7122,
-        "f1": 0.6279,
-        "kappa": 0.4798,
-        "mcc": 0.4893
+        "accuracy": 0.8305,
+        "auc": 0.9057,
+        "recall": 0.7886,
+        "precision": 0.8015,
+        "f1": 0.7934,
+        "kappa": 0.647,
+        "mcc": 0.6488
       },
       "test": {
-        "accuracy": 0.8177,
-        "recall": 0.629,
-        "precision": 0.7647,
-        "f1": 0.6903,
-        "kappa": 0.5628,
-        "mcc": 0.5682,
-        "auc": 0.8755,
-        "average_precision": 0.7947
+        "accuracy": 0.843,
+        "recall": 0.8132,
+        "precision": 0.7907,
+        "f1": 0.8018,
+        "kappa": 0.6718,
+        "mcc": 0.672,
+        "auc": 0.9175,
+        "average_precision": 0.8834
       },
-      "train_seconds": 0.5
+      "train_seconds": 0.184
+    },
+    {
+      "id": "nb",
+      "name": "Naive Bayes",
+      "cv": {
+        "accuracy": 0.8235,
+        "auc": 0.8926,
+        "recall": 0.7402,
+        "precision": 0.8216,
+        "f1": 0.7751,
+        "kappa": 0.6284,
+        "mcc": 0.6345
+      },
+      "test": {
+        "accuracy": 0.8191,
+        "recall": 0.7704,
+        "precision": 0.7674,
+        "f1": 0.7689,
+        "kappa": 0.6204,
+        "mcc": 0.6204,
+        "auc": 0.8901,
+        "average_precision": 0.8582
+      },
+      "train_seconds": 0.07
     },
     {
       "id": "knn",
       "name": "K Neighbors Classifier",
       "cv": {
-        "accuracy": 0.7725,
-        "auc": 0.8215,
-        "recall": 0.5993,
-        "precision": 0.665,
-        "f1": 0.6289,
-        "kappa": 0.466,
-        "mcc": 0.4684
+        "accuracy": 0.8069,
+        "auc": 0.8672,
+        "recall": 0.749,
+        "precision": 0.7812,
+        "f1": 0.7619,
+        "kappa": 0.5973,
+        "mcc": 0.6006
       },
       "test": {
-        "accuracy": 0.7865,
-        "recall": 0.629,
-        "precision": 0.6842,
-        "f1": 0.6555,
-        "kappa": 0.5011,
-        "mcc": 0.5021,
-        "auc": 0.8268,
-        "average_precision": 0.6856
+        "accuracy": 0.8303,
+        "recall": 0.7782,
+        "precision": 0.7853,
+        "f1": 0.7818,
+        "kappa": 0.6429,
+        "mcc": 0.643,
+        "auc": 0.8886,
+        "average_precision": 0.8201
       },
-      "train_seconds": 0.136
+      "train_seconds": 0.07
     },
     {
       "id": "dt",
       "name": "Decision Tree Classifier",
       "cv": {
-        "accuracy": 0.7608,
-        "auc": 0.7325,
-        "recall": 0.6523,
-        "precision": 0.6239,
-        "f1": 0.6371,
-        "kappa": 0.459,
-        "mcc": 0.4598
+        "accuracy": 0.7887,
+        "auc": 0.7839,
+        "recall": 0.7645,
+        "precision": 0.7345,
+        "f1": 0.7481,
+        "kappa": 0.5618,
+        "mcc": 0.5631
       },
       "test": {
-        "accuracy": 0.7656,
-        "recall": 0.6774,
-        "precision": 0.6269,
-        "f1": 0.6512,
-        "kappa": 0.4751,
-        "mcc": 0.4759,
-        "auc": 0.7426,
-        "average_precision": 0.5288
+        "accuracy": 0.8014,
+        "recall": 0.7743,
+        "precision": 0.7325,
+        "f1": 0.7528,
+        "kappa": 0.5871,
+        "mcc": 0.5877,
+        "auc": 0.7966,
+        "average_precision": 0.6553
       },
-      "train_seconds": 0.122
+      "train_seconds": 0.792
+    },
+    {
+      "id": "qda",
+      "name": "Quadratic Discriminant Analysis",
+      "cv": {
+        "accuracy": 0.6682,
+        "auc": 0.6652,
+        "recall": 0.5213,
+        "precision": 0.7355,
+        "f1": 0.5309,
+        "kappa": 0.2972,
+        "mcc": 0.3584
+      },
+      "test": {
+        "accuracy": 0.4473,
+        "recall": 0.8534,
+        "precision": 0.4022,
+        "f1": 0.5467,
+        "kappa": 0.0337,
+        "mcc": 0.0524,
+        "auc": 0.522,
+        "average_precision": 0.4032
+      },
+      "train_seconds": 0.316
     },
     {
       "id": "dummy",
       "name": "Dummy Classifier",
       "cv": {
-        "accuracy": 0.6771,
+        "accuracy": 0.5775,
         "auc": 0.5,
         "recall": 0.0,
         "precision": 0.0,
@@ -355,16 +363,16 @@
         "mcc": 0.0
       },
       "test": {
-        "accuracy": 0.6771,
+        "accuracy": 0.6094,
         "recall": 0.0,
         "precision": 0.0,
         "f1": 0.0,
         "kappa": 0.0,
         "mcc": 0.0,
         "auc": 0.5,
-        "average_precision": 0.3229
+        "average_precision": 0.3906
       },
-      "train_seconds": 0.076
+      "train_seconds": 0.042
     }
   ]
 }

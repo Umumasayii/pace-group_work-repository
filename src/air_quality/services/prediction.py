@@ -35,7 +35,7 @@ INPUT_SPEC = {
 }
 FEATURE_LABELS = {
     "pm25_today": "PM2.5", "temperature_c": "Temperature", "humidity_pct": "Humidity",
-    "wind_kmh": "Wind speed", "month": "Month (season)", "region": "Region",
+    "wind_kmh": "Wind speed", "month": "Month (season)", "region": "District",
 }
 
 
@@ -125,7 +125,7 @@ def validate_inputs(inputs: dict, regions: list[str]) -> list[str]:
         elif not spec["min"] <= float(value) <= spec["max"]:
             errors.append(f"{spec['label']} must be between {spec['min']:g} and {spec['max']:g} {spec['unit']}.")
     if inputs.get("region") not in regions:
-        errors.append("Choose a region.")
+        errors.append("Choose a district.")
     if inputs.get("month") not in range(1, 13):
         errors.append("Choose a month.")
     return errors

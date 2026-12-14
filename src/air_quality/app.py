@@ -130,7 +130,7 @@ def run_prediction(model, regions: list[str], threshold: float, spinner: bool = 
 
 def input_card(model, regions: list[str], threshold: float) -> None:
     with st.container(key="input_card"):
-        html(ui.card_title("Today's conditions", "Enter the latest observations for your region."))
+        html(ui.card_title("Today's conditions", "Enter the latest observations for your district."))
         with st.form("predict_form", border=False, enter_to_submit=False):
             for i, (key, feat, icon_name, step) in enumerate(NUMERIC_FIELDS):
                 if i % 2 == 0:   # one row per pair, so fields keep their order when stacked on mobile
@@ -143,8 +143,8 @@ def input_card(model, regions: list[str], threshold: float) -> None:
                                     label_visibility="collapsed")
             c1, c2 = st.columns(2, gap="small")
             with c1:
-                html(ui.field_label("map_pin", "Region"))
-                st.selectbox("Region", regions, key="in_region", label_visibility="collapsed")
+                html(ui.field_label("map_pin", "District"))
+                st.selectbox("District", regions, key="in_region", label_visibility="collapsed")
             with c2:
                 html(ui.field_label("calendar", "Month"))
                 st.selectbox("Month", MONTHS, key="in_month", label_visibility="collapsed")
@@ -245,7 +245,7 @@ def tab_scenario(model, regions: list[str]) -> None:
         cols[i % 2].slider(f'{spec["label"]} ({spec["unit"]})', min(lo, val), max(hi, val), step=0.5, key=key)
     ss.setdefault("sc_region", r.inputs["region"])
     ss.setdefault("sc_month", MONTHS[r.inputs["month"] - 1])
-    cols[0].selectbox("Region", regions, key="sc_region")
+    cols[0].selectbox("District", regions, key="sc_region")
     cols[1].selectbox("Month", MONTHS, key="sc_month")
 
     alt_inputs = {feat: ss[key] for key, feat, _, _ in sliders} | {
@@ -283,8 +283,10 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
     m = metrics
     cv = None if "cv_auc_mean" not in m else f'{m["cv_auc_mean"]:.3f}'
     html('<p class="as-section-title">Deployed model</p>'
-         f'<p class="as-section-note">{m.get("model", "Logistic Regression")} · stratified random 80/20 split and '
-         f'5-fold cross-validation · {m.get("n_rows", "—")} cleaned daily records · '
+         f'<p class="as-section-note">{m.get("model", "Logistic Regression")} · trained on '
+         f'{" to ".join(m.get("train_period", ["2018", "2024"]))}, tested on '
+         f'{" to ".join(m.get("test_period", ["2025", "2026"]))} (days it never saw) · walk-forward '
+         f'cross-validation · {m.get("n_rows", "—")} daily records · '
          f'decision threshold {svc.model_threshold(m):.0%} (model default).</p>'
          '<div class="as-metric-grid">'
          + ui.metric("Accuracy", _fmt(m.get("holdout_accuracy")), "hold-out")
@@ -293,7 +295,7 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
          + ui.metric("F1 score", _fmt(m.get("holdout_f1")), "hold-out")
          + ui.metric("ROC-AUC", _fmt(m.get("holdout_auc"), pct=False), "hold-out")
          + ui.metric("Average precision", _fmt(m.get("holdout_average_precision"), pct=False), "hold-out")
-         + ui.metric("CV ROC-AUC", cv, f'5-fold · ± {m["cv_auc_std"]:.3f}' if cv else "")
+         + ui.metric("CV ROC-AUC", cv, f'walk-forward · ± {m["cv_auc_std"]:.3f}' if cv else "")
          + "</div>")
 
     html('<p class="as-section-title">Forecast validation</p>')
@@ -355,7 +357,7 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
     with st.expander("How strongly each input moves the risk"):
         weights = svc.coefficients(model)
         weights["term"] = weights["term"].map(
-            lambda t: f"Region: {t.split('_', 1)[1]}" if t.startswith("region_") else svc.FEATURE_LABELS.get(t, t))
+            lambda t: f"District: {t.split('_', 1)[1]}" if t.startswith("region_") else svc.FEATURE_LABELS.get(t, t))
         weights = weights.rename(columns={"term": "Input", "coefficient": "Weight"})
         st.dataframe(weights.style.format({"Weight": "{:+.3f}"}), hide_index=True, width="stretch")
         st.caption("Positive weights raise the risk, negative weights lower it. Inputs are on the same scale, "
@@ -383,7 +385,7 @@ def why_section(s: dict, metrics: dict) -> str:
     """Why the winner was chosen and why AUC is the comparison metric, from the saved results."""
     win, runner, dummy, nl = s["winner"], s["runner_up"], s["dummy"], s["best_nonlinear"]
     pos = metrics.get("positive_rate")
-    lr = [f'<li><strong>Best on the selection metric.</strong> Highest 5-fold cross-validated AUC of all '
+    lr = [f'<li><strong>Best on the selection metric.</strong> Highest walk-forward cross-validated AUC of all '
           f'{len(s["rows"])} models ({win["cv"]["auc"]:.3f})'
           + (f', ahead of {runner["name"]} ({runner["cv"]["auc"]:.3f}).' if runner else ".") + "</li>"]
     if s["winner_leads"]:
@@ -396,11 +398,12 @@ def why_section(s: dict, metrics: dict) -> str:
     if s["ridge"]:
         alt_notes.append(f'Ridge Classifier ({s["ridge"]["cv"]["auc"]:.3f}) gives only a score, not a probability')
     if s["lda"]:
-        alt_notes.append(f'LDA ({s["lda"]["cv"]["auc"]:.3f}) is practically tied but makes stronger assumptions '
-                         "(normally distributed inputs with the same spread in both classes) that Logistic "
-                         "Regression does not need")
+        close = abs(win["cv"]["auc"] - s["lda"]["cv"]["auc"]) < 0.002
+        alt_notes.append(f'LDA ({s["lda"]["cv"]["auc"]:.3f}) {"is practically tied but " if close else "scores lower and "}'
+                         "makes stronger assumptions (normally distributed inputs with the same spread in both "
+                         "classes) that Logistic Regression does not need")
     lr.append('<li><strong>Gives a real probability.</strong> The gauge shows the chance of a high-risk day'
-              + (f'. The nearest rivals fall short here: {"; ".join(alt_notes)}.' if alt_notes else ".") + "</li>")
+              + (f'. Other linear models fall short here: {"; ".join(alt_notes)}.' if alt_notes else ".") + "</li>")
     lr.append('<li><strong>Explainable.</strong> The effect of each input on the risk can be shown exactly, '
               "which is what <em>Prediction insights</em> shows.</li>")
     lr.append('<li><strong>Light and stable.</strong> Trains in seconds, predicts instantly'
@@ -419,8 +422,8 @@ def why_section(s: dict, metrics: dict) -> str:
             "that a higher probability really means a riskier day.</li>",
             "<li><strong>Easy to read and fair across models.</strong> 0.5 is guessing, 1.0 is perfect, and every model "
             "is scored the same way.</li>",
-            "<li><strong>Chosen on cross-validation, checked on the test set.</strong> The 5-fold average is more stable "
-            "than one split; the hold-out rows are only used to confirm the choice.</li>"]
+            "<li><strong>Chosen on cross-validation, checked on the test set.</strong> The walk-forward average over 5 "
+            "folds is more stable than one split; the later test years are only used to confirm the choice.</li>"]
     return ('<div class="as-why-grid">'
             f'<div class="as-why"><h4>Why {win["name"]}?</h4><ul>{"".join(lr)}</ul></div>'
             f'<div class="as-why"><h4>Why AUC as the comparison metric?</h4><ul>{"".join(auc)}</ul></div>'
@@ -439,13 +442,17 @@ def comparison_dashboard(report: dict, metrics: dict, title: bool = True) -> Non
     s = svc.comparison_summary(report)
     rows, win, runner, dummy = s["rows"], s["winner"], s["runner_up"], s["dummy"]
     html(fitted_model_summary(metrics))
+    tp, sp = report.get("train_period"), report.get("test_period")
+    period_text = (f' (training years {tp[0][:4]}–{tp[1][:4]}, test years {sp[0][:4]}–{sp[1][:4]})'
+                   if tp and sp else "")
     html(f'<p class="as-section-note">We trained {len(rows)} different models on the same cleaned data: '
-         f'{report["train_rows"]} days to train and cross-check them (5-fold cross-validation) and '
-         f'{report["test_rows"]} unseen days to test them. Results from {report["generated"]}.</p>'
+         f'{report["train_rows"]:,} daily records to train and cross-check them (walk-forward cross-validation) '
+         f'and {report["test_rows"]:,} later, unseen records to test them{period_text}. '
+         f'Results from {report["generated"]}.</p>'
          '<div class="as-metric-grid">'
          + ui.metric("Models compared", f"{len(rows)}", "same data and test for all")
          + ui.metric("Winner CV AUC", f'{win["cv"]["auc"]:.3f}', f'{win["name"]} · rank {s["winner_rank"]}')
-         + ui.metric("Winner test AUC", f'{win["test"]["auc"]:.3f}', f'hold-out · {report["test_rows"]} rows')
+         + ui.metric("Winner test AUC", f'{win["test"]["auc"]:.3f}', f'test years · {report["test_rows"]:,} records')
          + ui.metric("Winner test F1", f'{win["test"]["f1"]:.3f}', "cut-off 0.5")
          + (ui.metric("Runner-up CV AUC", f'{runner["cv"]["auc"]:.3f}', runner["name"]) if runner else "")
          + (ui.metric("Baseline AUC", f'{dummy["cv"]["auc"]:.3f}', "dummy · majority class") if dummy else "")
@@ -480,11 +487,11 @@ def comparison_dialog(report: dict, metrics: dict) -> None:
 
 BATCH_TEMPLATE = (  # example rows; the header is what the upload must contain
     "pm25_today,temperature_c,humidity_pct,wind_kmh,region,month\n"
-    "62,24,55,10,East,7\n"
-    "140,31,38,4,North,1\n"
+    "14.5,20.4,71,1.7,Gasabo,7\n"
+    "32.0,21.3,60,0.9,Nyarugenge,8\n"
 )
 BATCH_LABELS = {"pm25_today": "PM2.5 (µg/m³)", "temperature_c": "Temperature (°C)", "humidity_pct": "Humidity (%)",
-                "wind_kmh": "Wind speed (km/h)", "region": "Region", "month": "Month", "day": "Date",
+                "wind_kmh": "Wind speed (km/h)", "region": "District", "month": "Month", "day": "Date",
                 "high_risk_probability": "Chance of high risk", "prediction": "Prediction"}
 
 
@@ -533,15 +540,17 @@ def tab_about(metrics: dict) -> None:
 day. It had the best cross-validated ROC AUC of the 15 models we compared (see <em>Model comparison</em>). A day is
 flagged high risk when the probability is {svc.model_threshold(metrics):.0%} or more.</p>
 <h4>Data</h4><p>{metrics.get("n_rows", "—")} cleaned daily records from the {", ".join(metrics.get("regions", []))}
-regions in the project's demonstration dataset. Each record holds the day's PM2.5, temperature, humidity, wind speed,
-region and date, and whether the <em>next</em> day was high-risk.</p>
+districts of Kigali, Rwanda, from 2018 to 2026. PM2.5 comes from NASA's MERRA-2 aerosol data and the weather from
+ERA5-Land, both extracted with Google Earth Engine. A day counts as high-risk when the <em>next</em> day's PM2.5 is
+15 µg/m³ or more (the WHO 24-hour guideline). {metrics.get("positive_rate", 0):.0%} of days are high-risk.</p>
 <h4>Inputs and cleaning</h4><p>Inputs: PM2.5, temperature, humidity, wind speed, region and month. Impossible values
 (PM2.5 of 600 or more, humidity outside 0–100%) are treated as missing, and region names are made consistent. The
 same cleaning is used for training and in the app.</p>
-<h4>Validation</h4><p>The model was tested on a random 80/20 split with 5-fold cross-validation. A time-based check
-(training on earlier days and testing on later ones) compares it with a more complex version; see
-<em>Model performance</em>.</p>
-<h4>Limitations</h4><p>The data is a demonstration dataset, not live monitoring data. The model learns patterns, not
+<h4>Validation</h4><p>Time order is respected: the model is trained on 2018–2024 and tested on 2025–2026, days it
+never saw. Cross-validation is walk-forward (train on earlier days, check on later ones), so no future information is
+used. <em>Model performance</em> also compares it with a more complex version.</p>
+<h4>Limitations</h4><p>The PM2.5 values are satellite/model reanalysis estimates over large grid cells, not ground
+monitoring stations, so nearby districts have similar values. The model learns patterns, not
 causes, and knows nothing about events such as fires or traffic changes. How well it works in other places or periods
 is unknown.</p>
 <h4>Intended use</h4><p>Learning and decision support. It is not an official air quality warning system; always
@@ -558,7 +567,7 @@ def main() -> None:
         st.error(str(exc), icon=":material/error:")
         st.stop()
     metrics, evaluation, comparison = get_metrics(), get_evaluation(), get_comparison()
-    regions = metrics.get("regions") or ["East", "North", "South"]
+    regions = metrics.get("regions") or ["Gasabo", "Kicukiro", "Nyarugenge"]
     threshold = svc.model_threshold(metrics)
     init_state(regions)
     if st.session_state.result is None and not st.session_state.predict_error:

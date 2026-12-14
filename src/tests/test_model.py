@@ -28,9 +28,9 @@ def test_metrics_file_has_expected_keys():
 def test_predicts_probabilities(model):
     X = clean_features(pd.DataFrame([
         {"day": "2025-07-11", "pm25_today": 103.4, "temperature_c": 19.9,
-         "humidity_pct": 45.4, "wind_kmh": 11.2, "region": "South"},
+         "humidity_pct": 45.4, "wind_kmh": 11.2, "region": "Nyarugenge"},
         {"day": "2025-03-28", "pm25_today": 12.0, "temperature_c": 32.0,
-         "humidity_pct": 37.8, "wind_kmh": 30.0, "region": "North"},
+         "humidity_pct": 37.8, "wind_kmh": 30.0, "region": "Gasabo"},
     ]))
     proba = model.predict_proba(X)[:, 1]
     assert proba.shape == (2,)
