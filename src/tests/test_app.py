@@ -113,3 +113,18 @@ def test_first_visit_guide_explains_what_the_app_does_and_how_to_use_it():
     assert "tomorrow's air will be unhealthy" in markup
     for step in ("Enter today's conditions", "Press Predict Air Quality", "Read the result"):
         assert step in markup
+
+
+def test_visible_text_has_no_code():
+    """Visitors see plain language: no function names, libraries, commands, file paths or column names."""
+    at = _predict(_app())
+    at.button(key="toggle_more").click().run()
+    at.button(key="see_comparison").click().run()
+    assert not at.exception
+    visible = " ".join([_markup(at)] + [c.value for c in at.caption] + [e.label for e in at.expander]
+                       + [b.label for b in at.button])
+    markup_text = visible.split("<style>")[0] + " ".join(
+        part.split("</style>", 1)[-1] for part in visible.split("<style>")[1:])
+    for code_like in ("<code>", "compare_models", "PyCaret", "scikit", "python -m", ".csv", ".py",
+                      "pm25_today", "temperature_c", "humidity_pct", "wind_kmh", "log-odds", "one-hot"):
+        assert code_like not in markup_text, code_like

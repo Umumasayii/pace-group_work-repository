@@ -26,7 +26,6 @@ import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from air_quality.preprocessing import FEATURES  # noqa: E402
 from air_quality.services import prediction as svc  # noqa: E402
 from air_quality.ui import render as ui  # noqa: E402
 
@@ -192,16 +191,17 @@ def tab_insights(model) -> None:
     r = st.session_state.result
     contrib = svc.contributions(model, r.inputs)
     html('<p class="as-section-title">What influenced this forecast</p>'
-         '<p class="as-section-note">Each bar is the input\'s exact contribution to the model\'s log-odds, '
-         'compared with an average training day (coefficient × standardised value). '
-         'Bars to the right raise the predicted risk, bars to the left lower it.</p>')
+         '<p class="as-section-note">Each bar shows how much that input pushed tomorrow\'s risk up or down, '
+         'compared with an average day. Bars to the right raise the risk, bars to the left lower it.</p>')
     bars = alt.Chart(contrib).mark_bar(cornerRadius=4).encode(
-        x=alt.X("contribution:Q", title="Contribution to log-odds"),
+        x=alt.X("contribution:Q", title="Effect on risk"),
         y=alt.Y("feature:N", sort=None, title=None, axis=alt.Axis(labelOverlap=False, labelLimit=160)),
         color=alt.Color("effect:N", scale=alt.Scale(domain=["Raises risk", "Lowers risk"],
                                                     range=["#EF4444", "#22C55E"]),
                         legend=alt.Legend(orient="top", title=None, labelColor="#A1A1AA")),
-        tooltip=["feature", alt.Tooltip("contribution:Q", format="+.3f"), "effect"],
+        tooltip=[alt.Tooltip("feature:N", title="Input"),
+                 alt.Tooltip("contribution:Q", format="+.3f", title="Effect on risk"),
+                 alt.Tooltip("effect:N", title="Direction")],
     )
     zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color="#71717A").encode(x="x:Q")
     chart = (bars + zero).properties(height=alt.Step(36), background="transparent").configure_view(strokeWidth=0)
@@ -300,7 +300,7 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
     if not evaluation:
         html('<div class="as-metric-grid">' + "".join(ui.metric(n, None) for n in (
             "Chronological hold-out", "Walk-forward CV", "LOOCV", "Baseline vs engineered")) + "</div>"
-             '<p class="as-section-note">Run <code>python -m air_quality.evaluate</code> to generate these results.</p>')
+             '<p class="as-section-note">These results are not available yet.</p>')
         return
     sp, models = evaluation["split"], evaluation["models"]
     base, eng = models["baseline"], models["engineered"]
@@ -338,7 +338,7 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
         body += (f'<tr><td>{label}</td><td>{_fmt(b, pct) or "Not evaluated yet"}</td>'
                  f'<td>{_fmt(e, pct) or "Not evaluated yet"}</td></tr>')
     html('<div class="as-table-wrap"><table class="as-table"><thead><tr><th>Chronological hold-out</th>'
-         f'<th>Baseline</th><th>Engineered (C={eng.get("best_C", "—")})</th></tr></thead>'
+         f'<th>Baseline</th><th>Engineered</th></tr></thead>'
          f'<tbody>{body}</tbody></table></div>'
          '<p class="as-section-note">Baseline = the deployed architecture. Engineered = squares and pairwise '
          'interactions of the weather inputs, cyclical month encoding and a regularised Logistic Regression tuned '
@@ -352,9 +352,14 @@ def tab_performance(model, metrics: dict, evaluation: dict) -> None:
         html('<p class="as-section-title" style="font-size:15px">Confusion matrix · engineered</p>'
              + _confusion(eng["chronological_holdout"]["confusion_matrix"]))
 
-    with st.expander("Model coefficients (standardised inputs)"):
-        st.dataframe(svc.coefficients(model).style.format({"coefficient": "{:+.3f}"}), hide_index=True,
-                     width="stretch")
+    with st.expander("How strongly each input moves the risk"):
+        weights = svc.coefficients(model)
+        weights["term"] = weights["term"].map(
+            lambda t: f"Region: {t.split('_', 1)[1]}" if t.startswith("region_") else svc.FEATURE_LABELS.get(t, t))
+        weights = weights.rename(columns={"term": "Input", "coefficient": "Weight"})
+        st.dataframe(weights.style.format({"Weight": "{:+.3f}"}), hide_index=True, width="stretch")
+        st.caption("Positive weights raise the risk, negative weights lower it. Inputs are on the same scale, "
+                   "so larger weights mean a stronger effect.")
 
 
 def _join(items: list[str]) -> str:
@@ -367,8 +372,8 @@ def fitted_model_summary(metrics: dict) -> str:
     return (f'<div class="as-why as-why--wide"><h4>The model we fitted</h4><p>A <strong>Logistic Regression</strong> '
             'classifier that estimates the probability that <em>tomorrow</em> will be a high-risk air-quality day. '
             "It uses today's PM2.5, temperature, humidity and wind speed, plus the region and month. Missing values "
-            "are filled with the median, region is one-hot encoded and all inputs are standardised before the model "
-            f'(PyCaret + scikit-learn). It learned from {metrics.get("n_rows", "the")} cleaned daily records'
+            "are filled in and all inputs are put on the same scale before the model sees them. "
+            f'It learned from {metrics.get("n_rows", "the")} cleaned daily records'
             + (f" ({pos:.0%} of them high-risk days)" if pos is not None else "")
             + f' and flags a day as high risk when the probability is {svc.model_threshold(metrics):.0%} or more.'
             "</p></div>")
@@ -396,8 +401,8 @@ def why_section(s: dict, metrics: dict) -> str:
                          "Regression does not need")
     lr.append('<li><strong>Gives a real probability.</strong> The gauge shows the chance of a high-risk day'
               + (f'. The nearest rivals fall short here: {"; ".join(alt_notes)}.' if alt_notes else ".") + "</li>")
-    lr.append('<li><strong>Explainable.</strong> Each input\'s effect is its coefficient × its standardised value, '
-              "which is exactly what <em>Prediction insights</em> shows.</li>")
+    lr.append('<li><strong>Explainable.</strong> The effect of each input on the risk can be shown exactly, '
+              "which is what <em>Prediction insights</em> shows.</li>")
     lr.append('<li><strong>Light and stable.</strong> Trains in seconds, predicts instantly'
               + (f', and its AUC varies little across folds (± {metrics["cv_auc_std"]:.3f})'
                  if "cv_auc_std" in metrics else "") + ".</li>")
@@ -423,23 +428,22 @@ def why_section(s: dict, metrics: dict) -> str:
 
 
 def comparison_dashboard(report: dict, metrics: dict, title: bool = True) -> None:
-    """Leaderboard of the models fitted with compare_models(); shown in a tab and in a dialog."""
+    """Leaderboard of the 15 compared models; shown in a tab and in a dialog."""
     if title:
         html('<p class="as-section-title">Model comparison</p>')
     if not report:
         html('<div class="as-metric-grid">' + "".join(ui.metric(n, None) for n in (
             "Models compared", "Winner CV AUC", "Winner test AUC")) + "</div>"
-             '<p class="as-section-note">Run <code>python -m air_quality.compare</code> to generate the leaderboard.</p>')
+             '<p class="as-section-note">These results are not available yet.</p>')
         return
     s = svc.comparison_summary(report)
     rows, win, runner, dummy = s["rows"], s["winner"], s["runner_up"], s["dummy"]
     html(fitted_model_summary(metrics))
-    html(f'<p class="as-section-note">{len(rows)} classifiers trained and ranked with PyCaret '
-         f'<code>compare_models()</code> on the same cleaned data and pipeline as the deployed model: '
-         f'{report["train_rows"]} rows for 5-fold stratified cross-validation, {report["test_rows"]} held-out rows '
-         f'for testing. Generated {report["generated"]}.</p>'
+    html(f'<p class="as-section-note">We trained {len(rows)} different models on the same cleaned data: '
+         f'{report["train_rows"]} days to train and cross-check them (5-fold cross-validation) and '
+         f'{report["test_rows"]} unseen days to test them. Results from {report["generated"]}.</p>'
          '<div class="as-metric-grid">'
-         + ui.metric("Models compared", f"{len(rows)}", "PyCaret compare_models()")
+         + ui.metric("Models compared", f"{len(rows)}", "same data and test for all")
          + ui.metric("Winner CV AUC", f'{win["cv"]["auc"]:.3f}', f'{win["name"]} · rank {s["winner_rank"]}')
          + ui.metric("Winner test AUC", f'{win["test"]["auc"]:.3f}', f'hold-out · {report["test_rows"]} rows')
          + ui.metric("Winner test F1", f'{win["test"]["f1"]:.3f}', "cut-off 0.5")
@@ -451,9 +455,8 @@ def comparison_dashboard(report: dict, metrics: dict, title: bool = True) -> Non
          + ui.leaderboard_table(rows, win["id"])
          + '<p class="as-section-note" style="margin-top:8px !important">Sorted by cross-validated ROC AUC (the '
            'selection metric). Highlighted row: the winner, which the app uses. Highlighted values: best in each '
-           'column. Test columns use the 0.5 cut-off; AUC and AP use each model\'s scores (decision function for '
-           'Ridge and linear SVM). TT = training time in seconds as reported by PyCaret (the first model trained '
-           'also carries start-up overhead).</p>')
+           'column. Test columns use the 50% cut-off; AUC and AP are calculated from each model\'s risk scores. '
+           'TT = training time in seconds (the first model trained also includes start-up time).</p>')
     best = s["best_test"]
     if s["winner_best_on_test"]:
         verdict = "It also has the highest AUC on the hold-out test set (ties shown at 3 decimals)."
@@ -475,65 +478,74 @@ def comparison_dialog(report: dict, metrics: dict) -> None:
     comparison_dashboard(report, metrics, title=False)
 
 
+BATCH_TEMPLATE = (  # example rows; the header is what the upload must contain
+    "pm25_today,temperature_c,humidity_pct,wind_kmh,region,month\n"
+    "62,24,55,10,East,7\n"
+    "140,31,38,4,North,1\n"
+)
+BATCH_LABELS = {"pm25_today": "PM2.5 (µg/m³)", "temperature_c": "Temperature (°C)", "humidity_pct": "Humidity (%)",
+                "wind_kmh": "Wind speed (km/h)", "region": "Region", "month": "Month", "day": "Date",
+                "high_risk_probability": "Chance of high risk", "prediction": "Prediction"}
+
+
 def tab_batch(model, regions: list[str], threshold: float) -> None:
     html('<p class="as-section-title">Predict many days at once</p>'
-         '<p class="as-section-note">Upload a CSV with the columns <code>pm25_today</code>, '
-         '<code>temperature_c</code>, <code>humidity_pct</code>, <code>wind_kmh</code>, <code>region</code> and '
-         'either <code>month</code> or <code>day</code> (YYYY-MM-DD). Rows are cleaned exactly as in training; '
-         'missing values are filled with training medians.</p>')
-    file = st.file_uploader("CSV file", type="csv", key="batch_file")
+         '<p class="as-section-note">Download the template, fill in one row per day (PM2.5, temperature, humidity, '
+         'wind speed, region and month), then upload it. Every day gets its own forecast, which you can download.</p>')
+    st.download_button("Download template", BATCH_TEMPLATE.encode("utf-8"), "airsense_template.csv", "text/csv",
+                       icon=":material/download:", key="batch_template")
+    file = st.file_uploader("Upload your filled-in file", type="csv", key="batch_file")
     if file is None:
         return
     try:
         raw = pd.read_csv(file)
     except Exception:
-        st.error("The file could not be read as CSV.", icon=":material/error:")
+        st.error("The file could not be read. Please upload the template as a CSV file.", icon=":material/error:")
         return
     if raw.empty:
         st.error("The file has no rows.", icon=":material/error:")
         return
     try:
         out = svc.predict_batch(model, raw, threshold)
-    except ValueError as exc:
-        st.error(f"{exc}. Required: {', '.join(f for f in FEATURES if f != 'month')} and month or day.",
-                 icon=":material/error:")
+    except ValueError:
+        st.error("Some columns are missing or renamed. Please start from the template.", icon=":material/error:")
         return
     unknown = sorted(set(raw["region"].dropna().astype(str).str.strip().str.title()) - set(regions))
     if unknown:
-        st.warning(f"Unknown region(s) {', '.join(unknown)} — predicted without a region effect.",
+        st.warning(f"Unknown region(s) {', '.join(unknown)}; predicted without a region effect.",
                    icon=":material/warning:")
     n_high = int((out["prediction"] == "High risk").sum())
-    html('<div class="as-metric-grid">' + ui.metric("Rows scored", f"{len(out)}")
-         + ui.metric("Predicted high risk", f"{n_high}", f"{n_high / len(out):.0%} of rows")
+    html('<div class="as-metric-grid">' + ui.metric("Days predicted", f"{len(out)}")
+         + ui.metric("Predicted high risk", f"{n_high}", f"{n_high / len(out):.0%} of days")
          + ui.metric("Threshold", f"{threshold:.0%}", "model default") + "</div>")
-    st.dataframe(out.head(200), hide_index=True, width="stretch")
+    shown = out.rename(columns=BATCH_LABELS)
+    st.dataframe(shown.head(200), hide_index=True, width="stretch",
+                 column_config={"Chance of high risk": st.column_config.NumberColumn(format="percent")})
     if len(out) > 200:
-        st.caption(f"Showing the first 200 of {len(out)} rows. The download contains all rows.")
-    st.download_button("Download predictions (CSV)", out.to_csv(index=False).encode("utf-8"),
+        st.caption(f"Showing the first 200 of {len(out)} days. The download contains all of them.")
+    st.download_button("Download predictions", shown.to_csv(index=False).encode("utf-8-sig"),
                        "airsense_predictions.csv", "text/csv", icon=":material/download:", key="batch_dl")
 
 
 def tab_about(metrics: dict) -> None:
     html(f"""<div class="as-prose">
-<h4>Model</h4><p>A Logistic Regression classifier inside a PyCaret pipeline: median imputation for numeric inputs,
-one-hot encoding for region, standard scaling, then Logistic Regression. It had the highest cross-validated ROC-AUC
-of the 15 models compared with PyCaret (see <em>Model comparison</em>) and outputs a probability, which the app compares with the
-{svc.model_threshold(metrics):.0%} decision threshold.</p>
-<h4>Data</h4><p>{metrics.get("n_rows", "—")} cleaned daily records across the {", ".join(metrics.get("regions", []))}
-regions in the project's demonstration dataset (<code>src/data/raw/air_quality_demo.csv</code>). Each record holds
-the day's PM2.5, temperature, humidity, wind speed, region and date; the target is whether the <em>next</em> day was
-high-risk.</p>
-<h4>Features and cleaning</h4><p>Inputs: <code>pm25_today</code>, <code>temperature_c</code>, <code>humidity_pct</code>,
-<code>wind_kmh</code>, <code>region</code>, <code>month</code>. Placeholder PM2.5 values (≥ 600) and humidity outside
-0–100 % are treated as missing; region labels are normalised. The same cleaning runs in training and in the app.</p>
-<h4>Validation</h4><p>The deployed model was scored on a stratified random 80/20 split with 5-fold CV. The forecast
-validation (chronological hold-out, walk-forward CV and supplementary LOOCV) compares it with a feature-engineered
-alternative; see <em>Model performance</em>.</p>
-<h4>Limitations</h4><p>The dataset is a demonstration dataset, not live monitoring data. The model learns associations,
-not causes, and knows nothing about events such as fires or traffic changes. Performance on other locations or
-periods is unknown.</p>
-<h4>Intended use</h4><p>Education and decision-support prototyping. It is not an official air quality warning
-system; always follow advisories from your local environmental and health authorities.</p>
+<h4>Model</h4><p>A Logistic Regression model that gives the probability that tomorrow will be a high-risk air-quality
+day. It had the best cross-validated ROC AUC of the 15 models we compared (see <em>Model comparison</em>). A day is
+flagged high risk when the probability is {svc.model_threshold(metrics):.0%} or more.</p>
+<h4>Data</h4><p>{metrics.get("n_rows", "—")} cleaned daily records from the {", ".join(metrics.get("regions", []))}
+regions in the project's demonstration dataset. Each record holds the day's PM2.5, temperature, humidity, wind speed,
+region and date, and whether the <em>next</em> day was high-risk.</p>
+<h4>Inputs and cleaning</h4><p>Inputs: PM2.5, temperature, humidity, wind speed, region and month. Impossible values
+(PM2.5 of 600 or more, humidity outside 0–100%) are treated as missing, and region names are made consistent. The
+same cleaning is used for training and in the app.</p>
+<h4>Validation</h4><p>The model was tested on a random 80/20 split with 5-fold cross-validation. A time-based check
+(training on earlier days and testing on later ones) compares it with a more complex version; see
+<em>Model performance</em>.</p>
+<h4>Limitations</h4><p>The data is a demonstration dataset, not live monitoring data. The model learns patterns, not
+causes, and knows nothing about events such as fires or traffic changes. How well it works in other places or periods
+is unknown.</p>
+<h4>Intended use</h4><p>Learning and decision support. It is not an official air quality warning system; always
+follow advisories from your local environmental and health authorities.</p>
 </div>""")
 
 
@@ -558,7 +570,7 @@ def main() -> None:
         html(ui.eyebrow())
     with action:
         if st.button("See model comparison", key="see_comparison", icon=":material/leaderboard:",
-                     help="Compare the 15 models fitted with PyCaret compare_models()"):
+                     help="See how the 15 models we trained compare"):
             comparison_dialog(comparison, metrics)
     html(ui.hero())
     html(ui.guide())
